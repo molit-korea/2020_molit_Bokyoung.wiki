@@ -1674,6 +1674,582 @@ DM_PUBTRF_USESTF_T_fin = DM_PUBTRF_USESTF_T_fin[DM_PUBTRF_USESTF_T_fin['교통�
 DM_PUBTRF_USESTF_T_fin.to_csv("../data/DM_PUBTRF_USESTF_T_fin.csv", index = False)
 </code>
 </pre>
+
+<pre>
+<code>
+public_transport = pd.read_csv("../data/DM_PUBTRF_USESTF_T_fin.csv")
+card_data_address = pd.read_csv("../data/card_data_address.csv")
+
+public_transport.head()
+card_data_address.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105461936-4629d900-5cd1-11eb-9272-ee0eaa5af2dd.png)
+
+<pre>
+<code>
+public_transport.columns = ['date', 'tfcmn_gb_cd', 'SD_CD', 'use_stf']
+
+public_transport = public_transport.merge(card_data_address, how = 'left', on = 'SD_CD').drop(columns = ['SD_CD'], axis = 1)
+
+public_transport.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105461982-58a41280-5cd1-11eb-9e05-7e2cba018608.png)
+
+<pre>
+<code>
+public_transport['date'] = pd.to_datetime(public_transport['date'], format = "%Y%m%d")
+
+public_transport = public_transport[public_transport['date'] >= pd.to_datetime('2020-01-01')]
+</code>
+</pre>
+
+**1.4.2.5 모델에 사용할 변수 생성**
+**1.4.2.5.1 과거 1일 지역 버스 이용 건수**
+
+<pre>
+<code>
+bus_transport = public_transport[public_transport['tfcmn_gb_cd'] == 'B']
+
+bus_transport = bus_transport[['date', 'SD_NM', 'use_stf']].rename(columns = {'SD_NM' : 'province', 'use_stf' : 'bus_use_cnt'})
+
+# 지역별 버스 승.하차 이용 인원 합계
+bus_transport = bus_transport.groupby(['date', 'province']).sum().reset_index(drop = False)
+
+t_1_region_bus = bus_transport.copy()
+
+t_1_region_bus['date'] = t_1_region_bus['date'] + pd.to_timedelta(1, 'day')
+t_1_region_bus.rename(columns = {'bus_use_cnt' : 't_1_region_bus_use_cnt'}, inplace = True)
+
+t_1_region_bus.head()
+</code>
+</pre>
+
+
+![](https://user-images.githubusercontent.com/38639197/105462292-c0f2f400-5cd1-11eb-89ac-62f335ceed73.png)
+
+<pre>
+<code>
+t_2_region_bus = bus_transport.copy()
+
+t_2_region_bus['date'] = t_2_region_bus['date'] + pd.to_timedelta(2, 'day')
+t_2_region_bus.rename(columns = {'bus_use_cnt' : 't_2_region_bus_use_cnt'}, inplace = True)
+
+t_2_region_bus.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105462347-d5cf8780-5cd1-11eb-9574-8890ddc782ab.png)
+
+<pre>
+<code>
+t_3_region_bus = bus_transport.copy()
+
+t_3_region_bus['date'] = t_3_region_bus['date'] + pd.to_timedelta(3, 'day')
+t_3_region_bus.rename(columns = {'bus_use_cnt' : 't_3_region_bus_use_cnt'}, inplace = True)
+
+t_3_region_bus.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105462434-f566b000-5cd1-11eb-953e-59221dfac19c.png)
+
+<pre>
+<code>
+# 전체 버스 이용 건수
+bus_kor_transport = bus_transport.groupby(['date']).sum().reset_index(drop = False)
+
+t_1_kor_bus = bus_kor_transport.copy()
+
+t_1_kor_bus['date'] = t_1_kor_bus['date'] + pd.to_timedelta(1, 'day')
+t_1_kor_bus.rename(columns = {'bus_use_cnt' : 't_1_kor_bus_use_cnt'}, inplace = True)
+
+t_1_kor_bus.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105462526-13341500-5cd2-11eb-9c6e-3c72e4e1c62f.png)
+
+<pre>
+<code>
+t_2_kor_bus = bus_kor_transport.copy()
+
+t_2_kor_bus['date'] = t_2_kor_bus['date'] + pd.to_timedelta(2, 'day')
+t_2_kor_bus.rename(columns = {'bus_use_cnt' : 't_2_kor_bus_use_cnt'}, inplace = True)
+
+t_2_kor_bus.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105462594-2d6df300-5cd2-11eb-9a7f-7764eca587c5.png)
+
+<pre>
+<code>
+t_3_kor_bus = bus_kor_transport.copy()
+
+t_3_kor_bus['date'] = t_3_kor_bus['date'] + pd.to_timedelta(3, 'day')
+t_3_kor_bus.rename(columns = {'bus_use_cnt' : 't_3_kor_bus_use_cnt'}, inplace = True)
+
+t_3_kor_bus.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105462648-44ace080-5cd2-11eb-80b8-daea09dfe60e.png)
+
+<pre>
+<code>
+sbwy_transport = public_transport[public_transport['tfcmn_gb_cd'] == 'T']
+
+sbwy_transport = sbwy_transport[['date', 'SD_NM', 'use_stf']].rename(columns = {'SD_NM' : 'province', 'use_stf' : 'sbwy_use_cnt'})
+
+# 지역별 지하철 승.하차 이용 인원 합계
+sbwy_transport = sbwy_transport.groupby(['date', 'province']).sum().reset_index(drop = False)
+
+t_1_region_sbwy = sbwy_transport.copy()
+
+t_1_region_sbwy['date'] = t_1_region_sbwy['date'] + pd.to_timedelta(1, 'day')
+t_1_region_sbwy.rename(columns = {'sbwy_use_cnt' : 't_1_region_sbwy_use_cnt'}, inplace = True)
+
+t_1_region_sbwy.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105462702-5bebce00-5cd2-11eb-87ed-42e46201987d.png)
+
+<pre>
+<code>
+t_2_region_sbwy = sbwy_transport.copy()
+
+t_2_region_sbwy['date'] = t_2_region_sbwy['date'] + pd.to_timedelta(2, 'day')
+t_2_region_sbwy.rename(columns = {'sbwy_use_cnt' : 't_2_region_sbwy_use_cnt'}, inplace = True)
+
+t_2_region_sbwy.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105462753-6e660780-5cd2-11eb-93ba-619d3c90de4f.png)
+
+<pre>
+<code>
+t_3_region_sbwy = sbwy_transport.copy()
+
+t_3_region_sbwy['date'] = t_3_region_sbwy['date'] + pd.to_timedelta(3, 'day')
+t_3_region_sbwy.rename(columns = {'sbwy_use_cnt' : 't_3_region_sbwy_use_cnt'}, inplace = True)
+
+t_3_region_sbwy.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105462795-82116e00-5cd2-11eb-8b7f-73f12f2f5ea9.png)
+
+<pre>
+<code>
+# 전체 지하철 이용 건수
+sbwy_kor_transport = sbwy_transport.groupby(['date']).sum().reset_index(drop = False)
+
+t_1_kor_sbwy = sbwy_kor_transport.copy()
+
+t_1_kor_sbwy['date'] = t_1_kor_sbwy['date'] + pd.to_timedelta(1, 'day')
+t_1_kor_sbwy.rename(columns = {'sbwy_use_cnt' : 't_1_kor_sbwy_use_cnt'}, inplace = True)
+
+t_1_kor_sbwy.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105462867-9f463c80-5cd2-11eb-98b9-e6c5aafffd38.png)
+
+<pre>
+<code>
+t_2_kor_sbwy = sbwy_kor_transport.copy()
+
+t_2_kor_sbwy['date'] = t_2_kor_sbwy['date'] + pd.to_timedelta(2, 'day')
+t_2_kor_sbwy.rename(columns = {'sbwy_use_cnt' : 't_2_kor_sbwy_use_cnt'}, inplace = True)
+
+t_2_kor_sbwy.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105462928-b4bb6680-5cd2-11eb-945c-dc13e4d264cd.png)
+
+<pre>
+<code>
+t_3_kor_sbwy = sbwy_kor_transport.copy()
+
+t_3_kor_sbwy['date'] = t_3_kor_sbwy['date'] + pd.to_timedelta(3, 'day')
+t_3_kor_sbwy.rename(columns = {'sbwy_use_cnt' : 't_3_kor_sbwy_use_cnt'}, inplace = True)
+
+t_3_kor_sbwy.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105463010-cd2b8100-5cd2-11eb-86fe-1b32efe59e3d.png)
+
+<pre>
+<code>
+public_transport_data = public_transport[['date', 'SD_NM']].drop_duplicates().rename(columns = {'SD_NM' : 'province'}).reset_index(drop = True)
+
+# 버스
+public_transport_data = public_transport_data.merge(t_1_region_bus, how = 'left', on = ['date', 'province'])
+public_transport_data = public_transport_data.merge(t_2_region_bus, how = 'left', on = ['date', 'province'])
+public_transport_data = public_transport_data.merge(t_3_region_bus, how = 'left', on = ['date', 'province'])
+
+public_transport_data = public_transport_data.merge(t_1_kor_bus, how = 'left', on = ['date'])
+public_transport_data = public_transport_data.merge(t_2_kor_bus, how = 'left', on = ['date'])
+public_transport_data = public_transport_data.merge(t_3_kor_bus, how = 'left', on = ['date'])
+
+# 지하철
+public_transport_data = public_transport_data.merge(t_1_region_sbwy, how = 'left', on = ['date', 'province'])
+public_transport_data = public_transport_data.merge(t_2_region_sbwy, how = 'left', on = ['date', 'province'])
+public_transport_data = public_transport_data.merge(t_3_region_sbwy, how = 'left', on = ['date', 'province'])
+
+public_transport_data = public_transport_data.merge(t_1_kor_sbwy, how = 'left', on = ['date'])
+public_transport_data = public_transport_data.merge(t_2_kor_sbwy, how = 'left', on = ['date'])
+public_transport_data = public_transport_data.merge(t_3_kor_sbwy, how = 'left', on = ['date'])
+
+public_transport_data.head(55)</code>
+</pre>
+
+| date | province | t_1_region_bus_use_cnt | t_2_region_bus_use_cnt | t_3_region_bus_use_cnt | t_1_kor_bus_use_cnt | t_2_kor_bus_use_cnt | t_3_kor_bus_use_cnt | t_1_region_sbwy_use_cnt | t_2_region_sbwy_use_cnt | t_3_region_sbwy_use_cnt | t_1_kor_sbwy_use_cnt | t_2_kor_sbwy_use_cnt | t_3_kor_sbwy_use_cnt |  |
+|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-|
+| 0 | 2020-01-01 | 서울 | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+| 1 | 2020-01-01 | 부산 | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+| 2 | 2020-01-01 | 대구 | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+| 3 | 2020-01-01 | 인천 | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+| 4 | 2020-01-01 | 광주 | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+| 5 | 2020-01-01 | 대전 | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+| 6 | 2020-01-01 | 울산 | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+| 7 | 2020-01-01 | 세종 | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+| 8 | 2020-01-01 | 경기도 | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+| 9 | 2020-01-01 | 강원도 | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+| 10 | 2020-01-01 | 충청북도 | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+| 11 | 2020-01-01 | 충청남도 | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+| 12 | 2020-01-01 | 전라북도 | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+| 13 | 2020-01-01 | 전라남도 | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+| 14 | 2020-01-01 | 경상북도 | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+| 15 | 2020-01-01 | 경상남도 | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+| 16 | 2020-01-01 | 제주도 | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+| 17 | 2020-01-02 | 부산 | 346063.0 | NaN | NaN | 3536364.0 | NaN | NaN | 245624.0 | NaN | NaN | 2140972.0 | NaN | NaN |
+| 18 | 2020-01-02 | 대전 | 99517.0 | NaN | NaN | 3536364.0 | NaN | NaN | 24033.0 | NaN | NaN | 2140972.0 | NaN | NaN |
+| 19 | 2020-01-02 | 울산 | 62721.0 | NaN | NaN | 3536364.0 | NaN | NaN | NaN | NaN | NaN | 2140972.0 | NaN | NaN |
+| 20 | 2020-01-02 | 경기도 | 984292.0 | NaN | NaN | 3536364.0 | NaN | NaN | 377304.0 | NaN | NaN | 2140972.0 | NaN | NaN |
+| 21 | 2020-01-02 | 강원도 | 43348.0 | NaN | NaN | 3536364.0 | NaN | NaN | 2796.0 | NaN | NaN | 2140972.0 | NaN | NaN |
+| 22 | 2020-01-02 | 충청북도 | 51789.0 | NaN | NaN | 3536364.0 | NaN | NaN | NaN | NaN | NaN | 2140972.0 | NaN | NaN |
+| 23 | 2020-01-02 | 충청남도 | 72206.0 | NaN | NaN | 3536364.0 | NaN | NaN | 15281.0 | NaN | NaN | 2140972.0 | NaN | NaN |
+| 24 | 2020-01-02 | 전라북도 | 52072.0 | NaN | NaN | 3536364.0 | NaN | NaN | NaN | NaN | NaN | 2140972.0 | NaN | NaN |
+| 25 | 2020-01-02 | 경상북도 | 76116.0 | NaN | NaN | 3536364.0 | NaN | NaN | 4417.0 | NaN | NaN | 2140972.0 | NaN | NaN |
+| 26 | 2020-01-02 | 경상남도 | 136149.0 | NaN | NaN | 3536364.0 | NaN | NaN | 28054.0 | NaN | NaN | 2140972.0 | NaN | NaN |
+| 27 | 2020-01-02 | 서울 | 1045026.0 | NaN | NaN | 3536364.0 | NaN | NaN | 1163233.0 | NaN | NaN | 2140972.0 | NaN | NaN |
+| 28 | 2020-01-02 | 대구 | 143151.0 | NaN | NaN | 3536364.0 | NaN | NaN | 107946.0 | NaN | NaN | 2140972.0 | NaN | NaN |
+| 29 | 2020-01-02 | 인천 | 221820.0 | NaN | NaN | 3536364.0 | NaN | NaN | 161234.0 | NaN | NaN | 2140972.0 | NaN | NaN |
+| 30 | 2020-01-02 | 광주 | 87855.0 | NaN | NaN | 3536364.0 | NaN | NaN | 11050.0 | NaN | NaN | 2140972.0 | NaN | NaN |
+| 31 | 2020-01-02 | 세종 | 13142.0 | NaN | NaN | 3536364.0 | NaN | NaN | NaN | NaN | NaN | 2140972.0 | NaN | NaN |
+| 32 | 2020-01-02 | 전라남도 | 52500.0 | NaN | NaN | 3536364.0 | NaN | NaN | NaN | NaN | NaN | 2140972.0 | NaN | NaN |
+| 33 | 2020-01-02 | 제주도 | 48597.0 | NaN | NaN | 3536364.0 | NaN | NaN | NaN | NaN | NaN | 2140972.0 | NaN | NaN |
+| 34 | 2020-01-04 | 서울 | 2078547.0 | 1970850.0 | 1045026.0 | 7112297.0 | 6744303.0 | 3536364.0 | 2209013.0 | 2083537.0 | 1163233.0 | 4027075.0 | 3792146.0 | 2140972.0 |
+| 35 | 2020-01-04 | 부산 | 610772.0 | 582340.0 | 346063.0 | 7112297.0 | 6744303.0 | 3536364.0 | 405037.0 | 381583.0 | 245624.0 | 4027075.0 | 3792146.0 | 2140972.0 |
+| 36 | 2020-01-04 | 대구 | 283531.0 | 267554.0 | 143151.0 | 7112297.0 | 6744303.0 | 3536364.0 | 197532.0 | 184045.0 | 107946.0 | 4027075.0 | 3792146.0 | 2140972.0 |
+| 37 | 2020-01-04 | 인천 | 445096.0 | 423963.0 | 221820.0 | 7112297.0 | 6744303.0 | 3536364.0 | 293429.0 | 279698.0 | 161234.0 | 4027075.0 | 3792146.0 | 2140972.0 |
+| 38 | 2020-01-04 | 광주 | 174208.0 | 167922.0 | 87855.0 | 7112297.0 | 6744303.0 | 3536364.0 | 21271.0 | 18982.0 | 11050.0 | 4027075.0 | 3792146.0 | 2140972.0 |
+| 39 | 2020-01-04 | 대전 | 200719.0 | 186734.0 | 99517.0 | 7112297.0 | 6744303.0 | 3536364.0 | 48200.0 | 43780.0 | 24033.0 | 4027075.0 | 3792146.0 | 2140972.0 |
+| 40 | 2020-01-04 | 울산 | 127111.0 | 117015.0 | 62721.0 | 7112297.0 | 6744303.0 | 3536364.0 | NaN | NaN | NaN | 4027075.0 | 3792146.0 | 2140972.0 |
+| 41 | 2020-01-04 | 세종 | 31312.0 | 28701.0 | 13142.0 | 7112297.0 | 6744303.0 | 3536364.0 | NaN | NaN | NaN | 4027075.0 | 3792146.0 | 2140972.0 |
+| 42 | 2020-01-04 | 경기도 | 2133638.0 | 2019997.0 | 984292.0 | 7112297.0 | 6744303.0 | 3536364.0 | 782462.0 | 737916.0 | 377304.0 | 4027075.0 | 3792146.0 | 2140972.0 |
+| 43 | 2020-01-04 | 강원도 | 84490.0 | 81675.0 | 43348.0 | 7112297.0 | 6744303.0 | 3536364.0 | 3740.0 | 3035.0 | 2796.0 | 4027075.0 | 3792146.0 | 2140972.0 |
+| 44 | 2020-01-04 | 충청북도 | 107107.0 | 98753.0 | 51789.0 | 7112297.0 | 6744303.0 | 3536364.0 | NaN | NaN | NaN | 4027075.0 | 3792146.0 | 2140972.0 |
+| 45 | 2020-01-04 | 충청남도 | 143292.0 | 134641.0 | 72206.0 | 7112297.0 | 6744303.0 | 3536364.0 | 20792.0 | 17102.0 | 15281.0 | 4027075.0 | 3792146.0 | 2140972.0 |
+| 46 | 2020-01-04 | 전라북도 | 104718.0 | 99696.0 | 52072.0 | 7112297.0 | 6744303.0 | 3536364.0 | NaN | NaN | NaN | 4027075.0 | 3792146.0 | 2140972.0 |
+| 47 | 2020-01-04 | 전라남도 | 96548.0 | 94438.0 | 52500.0 | 7112297.0 | 6744303.0 | 3536364.0 | NaN | NaN | NaN | 4027075.0 | 3792146.0 | 2140972.0 |
+| 48 | 2020-01-04 | 경상북도 | 142967.0 | 137620.0 | 76116.0 | 7112297.0 | 6744303.0 | 3536364.0 | 8891.0 | 8162.0 | 4417.0 | 4027075.0 | 3792146.0 | 2140972.0 |
+| 49 | 2020-01-04 | 경상남도 | 270887.0 | 256394.0 | 136149.0 | 7112297.0 | 6744303.0 | 3536364.0 | 36708.0 | 34306.0 | 28054.0 | 4027075.0 | 3792146.0 | 2140972.0 |
+| 50 | 2020-01-04 | 제주도 | 77354.0 | 76010.0 | 48597.0 | 7112297.0 | 6744303.0 | 3536364.0 | NaN | NaN | NaN | 4027075.0 | 3792146.0 | 2140972.0 |
+| 51 | 2020-01-05 | 서울 | 1589084.0 | 2078547.0 | 1970850.0 | 5444096.0 | 7112297.0 | 6744303.0 | 1713889.0 | 2209013.0 | 2083537.0 | 3195983.0 | 4027075.0 | 3792146.0 |
+| 52 | 2020-01-05 | 부산 | 504552.0 | 610772.0 | 582340.0 | 5444096.0 | 7112297.0 | 6744303.0 | 340603.0 | 405037.0 | 381583.0 | 3195983.0 | 4027075.0 | 3792146.0 |
+| 53 | 2020-01-05 | 대구 | 229248.0 | 283531.0 | 267554.0 | 5444096.0 | 7112297.0 | 6744303.0 | 170699.0 | 197532.0 | 184045.0 | 3195983.0 | 4027075.0 | 3792146.0 |
+| 54 | 2020-01-05 | 인천 | 341299.0 | 445096.0 | 423963.0 | 5444096.0 | 7112297.0 | 6744303.0 | 232931.0 | 293429.0 | 279698.0 | 3195983.0 | 4027075.0 | 3792146.0 |
+
+
+
+### 1.4.3 정류장 수 / 시가화 면적 / 지역 공급도
+
+**1.4.3.1 DM_STTN_SUPRT_T.dat 자료 정리**
+
+<pre>
+<code>
+dm_sttn_suprt_t = pd.read_csv("../data/model/DM_STTN_SUPRT_T.dat", sep = '|', header = None )
+dm_sttn_suprt_t.columns = ['YYYY', 'YYYYMM', 'OPRAT_DATE', 'WEEK_GB', 'SD_CD', 'SGG_CD', 'STTN_CNT', 'BLUP_AREA', 'SUPRT']
+dm_sttn_suprt_t.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105463227-14b20d00-5cd3-11eb-9fb8-f1ce16d122df.png)
+
+**1.4.3.2 2020년 자료만 추출**
+
+<pre>
+<code>
+dm_sttn_suprt_t = dm_sttn_suprt_t[dm_sttn_suprt_t['YYYY'] == 2020]
+</code>
+</pre>
+
+**1.4.3.3 자료 병합 - 지역 자료 병합**
+
+<pre>
+<code>
+dm_sttn_suprt_t = dm_sttn_suprt_t[['OPRAT_DATE', 'SD_CD', 'STTN_CNT', 'BLUP_AREA', 'SUPRT']]
+
+dm_sttn_suprt_t = dm_sttn_suprt_t.merge(card_data_address, how = 'left', on = 'SD_CD').drop(columns = ['SD_CD'], axis = 1)[['OPRAT_DATE', 'SD_NM', 'STTN_CNT', 'BLUP_AREA', 'SUPRT']].rename(columns = {'OPRAT_DATE' : 'date', 'SD_NM' : 'province'})
+
+dm_sttn_suprt_t.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105463294-327f7200-5cd3-11eb-99ff-43e142f07601.png)
+
+<pre>
+<code>
+dm_sttn_suprt_t['date'] = pd.to_datetime(dm_sttn_suprt_t['date'], format = "%Y%m%d")
+
+dm_sttn_suprt_t = dm_sttn_suprt_t.groupby(['date', 'province']).sum().reset_index(drop = False)
+dm_sttn_suprt_t['date'] = dm_sttn_suprt_t['date'] + pd.to_timedelta(1, 'day')
+
+dm_sttn_suprt_t.rename(columns = {'STTN_CNT' : 't_1_region_sttn_cnt', 'BLUP_AREA' : 't_1_region_blup_area', 'SUPRT' : 't_1_region_suprt'}, inplace = True)
+
+dm_sttn_suprt_t.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105463339-44611500-5cd3-11eb-9db3-08ae0c6e3bfb.png)
+
+
+### 1.4.4 코로나 자료
+
+**1.4.4.1 Patientinfo.csv 자료 정리**
+
+<pre>
+<code>
+corona = pd.read_csv("../data/PatientInfo.csv")
+
+corona = corona[['confirmed_date', 'province', 'city', 'sex', 'age']]
+
+corona['num_of_people'] = 1
+
+corona = corona.groupby(['confirmed_date', 'province', 'city', 'sex', 'age']).sum().reset_index(drop = False)
+
+corona.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105463434-635fa700-5cd3-11eb-89c8-927cdadf8a4d.png)
+
+
+<pre>
+<code>
+corona = corona[['confirmed_date', 'province', 'num_of_people']].rename(columns = {'confirmed_date' : 'date', 'num_of_people' : 'confirmed_people'})
+
+corona['date'] = pd.to_datetime(corona['date'], format = "%Y-%m-%d")
+
+corona = corona.groupby(['date', 'province']).sum().reset_index(drop = False)
+
+corona.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105463501-7c685800-5cd3-11eb-9d60-83760c95d50b.png)
+
+<pre>
+<code>
+t_1_corona = corona.copy()
+
+t_1_corona['date'] = t_1_corona['date'] + pd.to_timedelta(1, 'day')
+t_1_corona.rename(columns = {'confirmed_people' : 't_1_region_confirmed_people'}, inplace = True)
+
+t_1_corona.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105463549-930eaf00-5cd3-11eb-94e8-efd6338e1774.png)
+
+<pre>
+<code>
+t_2_corona = corona.copy()
+
+t_2_corona['date'] = t_2_corona['date'] + pd.to_timedelta(2, 'day')
+t_2_corona.rename(columns = {'confirmed_people' : 't_2_region_confirmed_people'}, inplace = True)
+
+t_2_corona.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105463601-a588e880-5cd3-11eb-9e5b-10528bd58e10.png)
+
+<pre>
+<code>
+t_3_corona = corona.copy()
+
+t_3_corona['date'] = t_3_corona['date'] + pd.to_timedelta(3, 'day')
+t_3_corona.rename(columns = {'confirmed_people' : 't_3_region_confirmed_people'}, inplace = True)
+
+t_3_corona.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105463662-bb96a900-5cd3-11eb-8d53-e8ca0740f889.png)
+
+<pre>
+<code>
+# 코로나 전체 확진자 수 합계
+kor_corona = corona.groupby(['date']).sum().reset_index(drop = False)
+
+t_1_kor_corona = kor_corona.copy()
+
+t_1_kor_corona['date'] = t_1_kor_corona['date'] + pd.to_timedelta(1, 'day')
+t_1_kor_corona.rename(columns = {'confirmed_people' : 't_1_kor_confirmed_people'}, inplace = True)
+
+t_1_kor_corona.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105463711-cf420f80-5cd3-11eb-87c6-98411fe92d82.png)
+
+<pre>
+<code>
+t_2_kor_corona = kor_corona.copy()
+
+t_2_kor_corona['date'] = t_2_kor_corona['date'] + pd.to_timedelta(2, 'day')
+t_2_kor_corona.rename(columns = {'confirmed_people' : 't_2_kor_confirmed_people'}, inplace = True)
+
+t_2_kor_corona.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105463771-e680fd00-5cd3-11eb-8338-f27ca4018980.png)
+
+<pre>
+<code>
+t_3_kor_corona = kor_corona.copy()
+
+t_3_kor_corona['date'] = t_3_kor_corona['date'] + pd.to_timedelta(3, 'day')
+t_3_kor_corona.rename(columns = {'confirmed_people' : 't_3_kor_confirmed_people'}, inplace = True)
+
+t_3_kor_corona.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105463838-fa2c6380-5cd3-11eb-8bcd-5ee287b816ce.png)
+
+**1.4.4.4 코로나 자료 - 모델 데이터 형식으로 병합 과정**
+
+1.4.4.4.1 코로나 상승 및 하락 구간 변수 추가 생성
+
+<pre>
+<code>
+corona_data = public_transport[['date', 'SD_NM']].drop_duplicates().rename(columns = {'SD_NM' : 'province'}).reset_index(drop = True)
+
+corona_data = corona_data.merge(t_1_corona, how = 'left', on = ['date', 'province'])
+corona_data = corona_data.merge(t_2_corona, how = 'left', on = ['date', 'province'])
+corona_data = corona_data.merge(t_3_corona, how = 'left', on = ['date', 'province'])
+
+corona_data = corona_data.merge(t_1_kor_corona, how = 'left', on = ['date'])
+corona_data = corona_data.merge(t_2_kor_corona, how = 'left', on = ['date'])
+corona_data = corona_data.merge(t_3_kor_corona, how = 'left', on = ['date'])
+
+index1 = (corona_data['date'] >= pd.to_datetime('2020-02-17')) <= pd.to_datetime('2020-03-05'))
+index2 = (corona_data['date'] >= pd.to_datetime('2020-03-16')) <= pd.to_datetime('2020-03-20'))
+index3 = (corona_data['date'] >= pd.to_datetime('2020-03-24')) <= pd.to_datetime('2020-03-31'))
+index4 = (corona_data['date'] >= pd.to_datetime('2020-05-05')) <= pd.to_datetime('2020-05-09'))
+index5 = (corona_data['date'] >= pd.to_datetime('2020-05-18')) <= pd.to_datetime('2020-05-27'))
+
+index = index1 | index2 | index3 | index4 | index5
+
+corona_data['corona_section'] = np.where(index, 1, 0)
+
+corona_data = corona_data.fillna(0)
+
+corona_data.head()
+</code>
+</pre>
+
+| date | province | t_1_region_confirmed_people | t_2_region_confirmed_people | t_3_region_confirmed_people | t_1_kor_confirmed_people | t_2_kor_confirmed_people | t_3_kor_confirmed_people | corona_section |  |
+|-:|-:|-:|-:|-:|-:|-:|-:|-:|-|
+| 0 | 2020-01-01 | 서울 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 |
+| 1 | 2020-01-01 | 부산 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 |
+| 2 | 2020-01-01 | 대구 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 |
+| 3 | 2020-01-01 | 인천 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 |
+| 4 | 2020-01-01 | 광주 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 |
+
+
+### 1.4.5 Target 변수 자료
+
+**1.4.5.1 DM_USESTF_SMY.dat 자료 정리**
+
+
+<pre>
+<code>
+dm_usestf_smy = pd.read_csv("../data/model/DM_USESTF_SMY.dat", sep = '|', header = None )
+dm_usestf_smy.columns = ['OPRAT_DATE', 'SD_CD', 'SGG_CD', 'USE_STFC']
+
+dm_usestf_smy.head()
+</code>
+</pre>
+
+
+<pre>
+<code>
+
+</code>
+</pre>
+
+
+<pre>
+<code>
+
+</code>
+</pre>
+
+<pre>
+<code>
+
+</code>
+</pre>
+
+<pre>
+<code>
+
+</code>
+</pre>
+
+<pre>
+<code>
+
+</code>
+</pre>
+
+<pre>
+<code>
+
+</code>
+</pre>
+
+<pre>
+<code>
+
+</code>
+</pre>
+
+<pre>
+<code>
+
+</code>
+</pre>
+
+<pre>
+<code>
+
+</code>
+</pre>
 <pre>
 <code>
 
@@ -1724,6 +2300,145 @@ DM_PUBTRF_USESTF_T_fin.to_csv("../data/DM_PUBTRF_USESTF_T_fin.csv", index = Fals
 </code>
 </pre>
 
+<pre>
+<code>
+
+</code>
+</pre>
+<pre>
+<code>
+
+</code>
+</pre>
+
+
+<pre>
+<code>
+
+</code>
+</pre>
+
+<pre>
+<code>
+
+</code>
+</pre>
+
+<pre>
+<code>
+
+</code>
+</pre>
+
+<pre>
+<code>
+
+</code>
+</pre>
+
+
+<pre>
+<code>
+
+</code>
+</pre>
+
+<pre>
+<code>
+
+</code>
+</pre>
+
+<pre>
+<code>
+
+</code>
+</pre>
+
+<pre>
+<code>
+
+</code>
+</pre>
+
+<pre>
+<code>
+
+</code>
+</pre>
+
+<pre>
+<code>
+
+</code>
+</pre>
+
+<pre>
+<code>
+
+</code>
+</pre>
+
+<pre>
+<code>
+
+</code>
+</pre>
+<pre>
+<code>
+
+</code>
+</pre>
+
+
+<pre>
+<code>
+
+</code>
+</pre>
+
+<pre>
+<code>
+
+</code>
+</pre>
+
+<pre>
+<code>
+
+</code>
+</pre>
+
+<pre>
+<code>
+
+</code>
+</pre>
+
+
+<pre>
+<code>
+
+</code>
+</pre>
+
+<pre>
+<code>
+
+</code>
+</pre>
+
+<pre>
+<code>
+
+</code>
+</pre>
+
+<pre>
+<code>
+
+</code>
+</pre>
 <pre>
 <code>
 
