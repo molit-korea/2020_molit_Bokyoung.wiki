@@ -543,43 +543,1137 @@ trn_2019_2020_confirmed.to_csv( "../data/trn_2019_2020_confirmed_nan.csv", index
 </code>
 </pre>
 
-1.1.10 Tableau 결과 시각화
+### 1.1.10 Tableau 결과 시각화
+
 <pre>
 <code>
+IFrame('https://public.tableau.com/views/333_15990593067360/1?:language=ko&:showVizHome=no&:embed=true', width = 1600, height = 800)
+</code>
+</pre>
 
+![](https://user-images.githubusercontent.com/38639197/105458230-81c1a480-5ccb-11eb-919f-b499c3e4ab10.png)
+
+
+<pre>
+<code>
+tabluau_sbwy_corr = pd.read_csv("../data/sbwy_2019_2020_confirmed_corr.csv")
+tabluau_trn_corr = pd.read_csv("../data/trn_2019_2020_confirmed_corr.csv")
+
+print('지하철 - 2020년 지하철 이용량 및 코로나 상관관계')
+tabluau_sbwy_corr[['2020', 'corona']].corr(method = 'pearson')
+
+print('여객 - 2020년 여객 이용량 및 코로나 상관관계')
+tabluau_trn_corr[['2020', 'corona']].corr(method = 'pearson')
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105458314-a74eae00-5ccb-11eb-84a6-d79f2cbebaa5.png)
+
+### 1.1.11 결과 정리
+위 두 개의 그래프는 코로나 확진자 수에 따른 2019, 2020년 지하철 및 여객 이용량을 보여주는 그래프이다. 지하철과 여객 이용 인원의 단위와 코로나 확진자 수의 단위 차이가 커서 한눈에 추세를 비교하기 어려워 이용 인원을 1000과 10000으로 나누는 작업을 했다.
+(지하철 최소 이용 인원 : 197,100 명, 여객 최소 이용 인원 : 288,100 명, 코로나 최고 확진자 수 : 145 명)
+
+코로나19의 상황이 심각하기 이전의 2019년, 2020년의 동시기를 보면 이용량에 있어 큰 차이를 보이지 않는다. 하지만 코로나 확진자의 수가 급증하기 시작한 2월 23일 전후로 비교해 보았을 때, 2019년도에 비해 2020년도의 여객 이용량이 급하락하는 것을 확인할 수 있다. 확진자 수가 급증한 초기 이후에도 2020년도의 지하철 및 여객 이용량은 2019년도의 것을 따라잡지 못한다.
+
+따라서 위 그래프와 상관계수를 확인한 결과, 코로나 확진자 수가 증가함에 따라 여객 이용량이 감소하는 음의 관계를 확인할 수 있다.
+
+
+## 1.2 Tableau - 2020 서울/경기도 지하철 이용객 수
+
+### 1.2.1 자료 불러오기
+
+<pre>
+<code>
+data1 = pd.read_csv('../data/DM_PUBTRF_USESTF_T.dat', skiprows = 79560000, nrows = 1e7, usecols = [2, 3, 7,8,9,10,11,12,13] ,sep='|', header = None)
+data2 = pd.read_csv('../data/DM_PUBTRF_USESTF_T.dat', skiprows = 89560000, nrows = 1e7, usecols = [2, 3, 7,8,9,10,11,12,13] ,sep='|', header = None)
+data3 = pd.read_csv('../data/DM_PUBTRF_USESTF_T.dat', skiprows = 99560000, nrows = 1e7, usecols = [2, 3, 7,8,9,10,11,12,13] ,sep='|', header = None)
+data4 = pd.read_csv('../data/DM_PUBTRF_USESTF_T.dat', skiprows = 109560000, nrows = 1e7, usecols = [2, 3, 7,8,9,10,11,12,13] ,sep='|', header = None)
+data5 = pd.read_csv('../data/DM_PUBTRF_USESTF_T.dat', skiprows = 119560000, nrows = 1e7, usecols = [2, 3, 7,8,9,10,11,12,13] ,sep='|', header = None)
+data6 = pd.read_csv('../data/DM_PUBTRF_USESTF_T.dat', skiprows = 129560000, nrows = 1e7, usecols = [2, 3, 7,8,9,10,11,12,13] ,sep='|', header = None)
+data7 = pd.read_csv('../data/DM_PUBTRF_USESTF_T.dat', skiprows = 139560000, nrows = 1e7, usecols = [2, 3, 7,8,9,10,11,12,13] ,sep='|', header = None)
+
+data = pd.concat([data1, data2, data3, data4, data5, data6, data7])
+
+columns = ['운행 일자', '요일 구분', '교통수단 구분 코드', '노선ID', 
+           '정류장ID', '시도 코드', '시군구 코드', '이용 지역 코드', '이용인원'] # 테이블 정의서 참조
+data.columns = columns
+</code>
+</pre>
+
+### 1.2.2 지하철 이용량 추출
+
+<pre>
+<code>
+data = data[data['교통수단 구분 코드'] == 'T']
+
+# 중간 저장
+data.to_csv("../data/subway_data_save.csv", index = False)
 </code>
 </pre>
 
 <pre>
 <code>
+data = pd.read_csv("../data/subway_data_save.csv")
+data.shape
+</code>
+</pre>
 
+(868917, 9)
+
+### 1.2.3 시도 및 시군구 코드 자료 불러오기
+
+
+<pre>
+<code>
+area = pd.read_csv("../data/DD_AREA.dat", skiprows = [0, 1e7], nrows = 1e7, sep = '|', header = None)
+
+area.columns = ['지역 구분', '시도 코드', '시군구 코드', '이용 지역 코드', '시도명', '시군구 명', '읍면동 명']
+area.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105458459-f5fc4800-5ccb-11eb-805a-3fb77d1e4be8.png)
+
+<pre>
+<code>
+print(area[['시도 코드', '시도명']].drop_duplicates())
+</code>
+</pre>
+
+       시도 코드      시도명
+
+0         11    서울특별시
+
+492       26    부산광역시
+
+763       27    대구광역시
+
+1071      28    인천광역시
+
+1360      29    광주광역시
+
+1568      30    대전광역시
+
+1751      31    울산광역시
+
+1959      36  세종특별자치시
+
+2110      41      경기도
+
+4318      42      강원도
+
+5791      43     충청북도
+
+7426      44     충청남도
+
+9701      45     전라북도
+
+11591     46     전라남도
+
+14585     47     경상북도
+
+17928     48     경상남도
+
+20328     50  제주특별자치도
+
+
+### 1.2.4 서울특별시 및 경기도만 추출
+
+
+<pre>
+<code>
+sbwy = data[(data['시도 코드'] == 11) | (data['시도 코드'] == 41)]
+sbwy['시도 코드'].unique()
+</code>
+</pre>
+
+array([11, 41], dtype=int64)
+
+<pre>
+<code>
+sbwy.head()
+</code>
+</pre>
+
+
+![](https://user-images.githubusercontent.com/38639197/105458550-27751380-5ccc-11eb-9255-41fbcd1c1252.png)
+
+### 1.2.5 자료 병합
+
+<pre>
+<code>
+m_sbwy = pd.merge(sbwy, area, how = 'left', on = '이용 지역 코드')
+m_sbwy.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105458615-4673a580-5ccc-11eb-8aab-41a3f707c91c.png)
+
+<pre>
+<code>
+m_sbwy = m_sbwy.drop(['교통수단 구분 코드', '지역 구분', '시도 코드_y', '시군구 코드_y'], axis = 1)
+m_sbwy.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105458656-568b8500-5ccc-11eb-9578-32d36bbf7d41.png)
+
+### 1.2.6 STTN 데이터 불러오기 및 전처리
+
+<pre>
+<code>
+sttn = pd.read_csv("../data/DM_STTN_T.dat", sep = '|', header = None)
+
+sttn.columns = ['운행 일자', '정산사 ID', '정산 지역 코드', '교통수단 구분 코드', '정류장ID', '정류장 명칭',
+               '정류장 ARS 번호', '시도 코드', '시군구 코드', '이용 지역 코드', '노선 수']
+
+sttn = sttn[sttn['교통수단 구분 코드'] == 'T'] 
+
+sudo_sttn = sttn[(sttn['시도 코드'] == 11) | (sttn['시도 코드'] == 41)]
+sudo_sttn.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105458722-6f943600-5ccc-11eb-95de-9757d23ee397.png)
+
+<pre>
+<code>
+sub_name = sudo_sttn[['정류장ID', '정류장 명칭']]
 </code>
 </pre>
 
 <pre>
 <code>
+sudo_sttn['정류장ID'].nunique()
+sudo_sttn['정류장 명칭'].nunique()
+</code>
+</pre>
 
+
+609
+620
+
+* "서울 [1호선]" , "서울역 [1호선]" 과 같이 역 이름이 중복된 경우가 있기 때문에 정리를 해줌.
+
+
+<pre>
+<code>
+sub_name = sub_name.drop_duplicates(subset= '정류장ID', keep = 'last')
+sub_name
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105458829-96526c80-5ccc-11eb-83e2-b46b3ccd41d6.png)
+
+<pre>
+<code>
+sub_name = sub_name.sort_values('정류장ID', ascending=True).reset_index()
+sub_name = sub_name[['정류장ID', '정류장 명칭']]
+sub_name
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105458868-a79b7900-5ccc-11eb-86bb-d88fd6fb5857.png))
+
+### 1.2.7 지하철 역이름 데이터 생성
+
+* 시도명, 시군구명, 읍면동명의 정확한 주소명과 정류장의 명칭을 알 수 없는 자료 제거
+* 또한 노선ID도 '~'라는 알 수 없는 특수문자들 제거
+
+<pre>
+<code>
+m_sbwy[m_sbwy['시도명'].isnull()]
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105458962-cac62880-5ccc-11eb-8ed9-8193a145aaaa.png)
+
+<pre>
+<code>
+m_sbwy = m_sbwy[m_sbwy['노선ID'] != '~']
+m_sbwy = m_sbwy.astype({'정류장ID' : int})
+m_sbwy.dtypes
+</code>
+</pre>
+
+운행 일자        int64
+
+요일 구분        int64
+
+노선ID        object
+
+정류장ID        int32
+
+시도 코드_x      int64
+
+시군구 코드_x     int64
+
+이용 지역 코드     int64
+
+이용인원         int64
+
+시도명         object
+
+시군구 명       object
+
+읍면동 명       object
+
+dtype: object
+
+<pre>
+<code>
+sub_name['정류장ID'].nunique()
+m_sbwy['정류장ID'].nunique()
+</code>
+</pre>
+
+609
+
+609
+
+### 1.2.8 m_sbwy와 sub_name 자료 병합
+
+
+<pre>
+<code>
+sudo = pd.merge(m_sbwy, sub_name, how = "left", on = '정류장ID')
+
+sudo.shape
+
+sudo.isnull().sum()
+
+sudo
+</code>
+</pre>
+
+(585946, 12)
+
+운행 일자       0
+
+요일 구분       0
+
+노선ID        0
+
+정류장ID       0
+
+시도 코드_x     0
+
+시군구 코드_x    0
+
+이용 지역 코드    0
+
+이용인원        0
+
+시도명         0
+
+시군구 명       0
+
+읍면동 명       0
+
+정류장 명칭      0
+
+dtype: int64
+
+![](https://user-images.githubusercontent.com/38639197/105459142-124cb480-5ccd-11eb-9242-ca52d0a41820.png)
+
+### 1.2.9 지하철역 위.경도
+
+
+<pre>
+<code>
+import pickle
+
+coord = pickle.load(open("../data/coord.p", "rb"))
 </code>
 </pre>
 
 <pre>
 <code>
+coord = pd.DataFrame(coord)
+coord = coord.T
+coord.columns = ['lat', 'lon']
 
+coord = coord.reset_index()
+coord.columns = ['지하철이름', '위도', '경도']
+
+coord
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105459214-301a1980-5ccd-11eb-8903-e8eedb8fd130.png)
+
+### 1.2.10 sub_name와 coord 자료 병합
+
+<pre>
+<code>
+sub_coord = sub_name.copy()
+
+sub_coord[['지하철이름', '호선']] = pd.DataFrame(sub_coord['정류장 명칭'].str.split(" ").tolist())
+sub_coord = pd.merge(sub_coord, coord, how = 'left', on = '지하철이름')
+
+sub_coord = sub_coord[['정류장ID', '정류장 명칭', '위도', '경도']]
+
+sub_coord
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105459265-4de77e80-5ccd-11eb-8323-8bb518d88dd2.png)
+
+### 1.2.11 sudo와 sub_coord 자료 병합
+
+
+<pre>
+<code>
+sudo_user = sudo.merge(sub_coord, how = 'left', on = '정류장ID')
+
+sudo_user = sudo_user.drop(['노선ID', '시도 코드_x', '시군구 코드_x', '이용 지역 코드', '정류장 명칭_y'], axis = 1)
+sudo_user.columns = ['운행일자', '요일 구분', '정류장ID', '이용인원', '시도 명', '시군구 명', '읍면동 명',
+                  '정류장 명칭', '위도', '경도']
+
+sudo_user.shape
+
+sudo_user.head()
+</code>
+</pre>
+
+(585946, 10)
+
+![](https://user-images.githubusercontent.com/38639197/105459318-66579900-5ccd-11eb-9103-794081267e71.png)
+
+### 1.2.12 정류장 명칭에서 노선명 추출
+
+<pre>
+<code>
+sudo_user[['d', '노선명']] = pd.DataFrame(sudo_user['정류장 명칭'].str.split(" ").tolist())
+del sudo_user['d']
+
+def s_remove(x) :
+    x = x.replace("[", "")
+    x = x.replace("]", "")
+    return(x)
+
+sudo_user['노선명'] = sudo_user['노선명'].apply(s_remove)
+sudo_user.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105459376-7c655980-5ccd-11eb-9786-26eb90a692bb.png)
+
+### 1.2.13 Tableau 자료 만들기 및 저장
+
+<pre>
+<code>
+sudo_metro = sudo_user[['운행일자', '요일 구분', '정류장ID', "이용인원", '정류장 명칭', '노선명', '위도', '경도', 
+                      '시도 명', '시군구 명', '읍면동 명']]
+sudo_metro.head()
+
+sudo_metro.to_csv("../data/sudo_metro.csv", encoding = "cp949", index = False)
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105459444-9a32be80-5ccd-11eb-8f22-5b900829385c.png)
+
+
+### 1.2.14 Tableau 결과 시각화
+
+<pre>
+<code>
+IFrame('https://public.tableau.com/views/3_15990617149620/sheet0?language=ko&:showVizHome=no&:embed=true', width = 1600, height = 800)
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105459550-c3ebe580-5ccd-11eb-8c5d-6340b5047176.png)
+
+### 1.2.15 결과 정리
+
+모든 노선별. 지하철역별 이용객 수를 살펴보면 알 수 있듯이 코로나 확산에 위해 이용객 수가 하락한 것을 알 수 있다. 먼저 1월 25일 이후 우한에서 코로나 바이러스가 발현되었을 때 전체 평균 9% 정도 소폭 감소했고, 국내에서 확진자가 점차 늘어나기 시작(에피데믹 커브의 시작)이라고 볼 수 있는 2월 19일 이후에는 평균 20% 정도로 대폭감소하였다. 그 후에 에피데믹 커브(전국 코로나 확진자 수)의 하락하는 지점 (3/1)부터 다시 천천히 이용객 수가 회복하는 것으로 보인다.
+
+지하철 이용객 수의 감소의 가장 큰 이유는 수도권 전체인구의 이동량이 줄었고, 재택근무로 인하여 출퇴근하는 인원이 줄어든 영향이 크기 때문이다. 두가지 이유로 꼽을 수 있었던 가장 큰 단서는 일주일단위로 반복되는 이용량 패턴으로서 찾을 수 있었다. 주말과 공휴일에는 급격히 떨어지고, 월요일에 급격히 증가하며 일부지만 수요일 혹은 목요일에 살짝 감소하며, 금요일에는 뾰족한 산을 보이고 주말이 돌아오면 다시 감소한다. 이로써 이용객의 이동 패턴의 변화가 아닌 단순하게 이용객이 감소했다고 유추할 수 있었다.
+
+서울역과 용산역은 직장뿐만 아니라 기차를 타는 사람들이 많이 찾는 역으로 다른 역들에 비해 감소폭이 매우 컸고, 3,4월이 지났을 때도 다시 돌아오는 상승세가 매우 약하다. 특히 공항철도 이용객은 코로나가 잠식되기 전까지는 회복이 어려울 것으로 보인다.
+
+하지만 머지않아 다른 역들처럼 다시 회복할 수 있을 것이라고 가정하면 전체 지하철 이용객은 다시 늘어날 것이다. 그럴 때 다른 교통수단에 비해 더욱 폐쇄적인 구조를 갖는 지하철은 잠재적 위험구역이 아닌 실제 화약고가 될 수 있는 조건을 갖고 있다.
+
+따라서 열차 도착시간 간격을 좁히거나 원래의 배차 간격을 유지하여 승객간의 안전거리 확보가 될 수 있게하는 것이 필요하다.
+
+
+## 1.3 Tableau - 2020 서울/경기도 통행건수 및 코로나
+
+### 1.3.1 자료 불러오기
+
+<pre>
+<code>
+# 코로나 자료
+covid = pd.read_csv('../data/PatientInfo.csv', encoding = 'UTF-8',sep = ',')
+covid = covid[covid.province.isin(['서울', '경기도'])]
+covid.head()
+
+# 시도 및 시군구 코드 자료
+area = pd.read_csv('../data/DD_AREA.dat', encoding = 'UTF-8', sep = '|', header = None)
+
+area.columns = ['지역구분', '시도코드', '시군구코드', '이용지역코드', '시도명', '시군구명', '읍면동명']
+
+del area['시도코드']
+del area['시군구코드']
+del area['읍면동명']
+
+area = area[area.시도명.isin(['서울특별시', '경기도'])]
+area.head()
+
+# 평균통행시간
+avgtime = pd.read_csv('../data/DM_AVGTRFCTM_T.dat', encoding = 'cp949', header = None, sep = "|")
+
+avgtime.columns = ['연도','년월', '운행일자', '요일구분', '시간대', '이용자유형코드', '시도코드', '시군구코드', '이용지역코드', '통행건수', '통행시간']
+avgtime.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105459677-ff86af80-5ccd-11eb-9aa3-6a449313a818.png)
+
+### 1.3.2 코로나 확진자 자료 정리
+
+
+<pre>
+<code>
+# 시군구 자료 정리
+covid['city'] = np.where(covid['city'] == '가평', '가평군',covid['city'])
+covid['city'] = np.where(covid['city'] == '광주', '광주시',covid['city'])
+covid['city'] = np.where(covid['city'] == '구리', '구리시', covid['city'])
+covid['city'] = np.where(covid['city'] == '동구 구', '동작구', covid['city'])
+covid['city'] = np.where(covid['city'] == '수원', '수원시', covid['city'])
+covid['city'] = np.where(covid['city'] == '양평시', '양평군', covid['city'])
+</code>
+</pre>
+
+
+<pre>
+<code>
+# 확진일자, 시도, 시군구 Groupby Sum
+covid['count'] = 1
+city_group = covid.groupby(['province','city', 'confirmed_date']).sum().reset_index(drop = False)
+city_group = city_group.drop(['patient_id'], axis = 1)
+city_group.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105459729-1927f700-5cce-11eb-9c62-82d4f0f17632.png)
+
+
+<pre>
+<code>
+# 해외 유입 등 시군구가 기타로 된 자료는 제거
+corona = city_group[city_group['city'] != '기타'].reset_index(drop = True)
+corona.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105459811-34930200-5cce-11eb-8502-771016cd3bd0.png)
+
+<pre>
+<code>
+# 시군구에 행정구역을 더 세밀하게 나누기 - Tableau에서 시각화를 위해
+temp1 = corona[corona['city'] == '용인시'].replace(['용인시'], ['용인시 기흥구'])
+temp2 = corona[corona['city'] == '용인시'].replace(['용인시'], ['용인시 수지구'])
+temp3 = corona[corona['city'] == '용인시'].replace(['용인시'], ['용인시 처인구'])
+
+temp4 = corona[corona['city'] == '안양시'].replace(['안양시'], ['안양시 동안구'])
+temp5 = corona[corona['city'] == '안양시'].replace(['안양시'], ['안양시 만안구'])
+
+temp6 = corona[corona['city'] == '안산시'].replace(['안산시'], ['안산시 단원구'])
+temp7 = corona[corona['city'] == '안산시'].replace(['안산시'], ['안산시 상록구'])
+
+temp8 = corona[corona['city'] == '수원시'].replace(['수원시'], ['수원시 권선구'])
+temp9 = corona[corona['city'] == '수원시'].replace(['수원시'], ['수원시 영통구'])
+temp10 = corona[corona['city'] == '수원시'].replace(['수원시'], ['수원시 장안구'])
+temp11 = corona[corona['city'] == '수원시'].replace(['수원시'], ['수원시 팔달구'])
+
+temp12 = corona[corona['city'] == '성남시'].replace(['성남시'], ['성남시 분당구'])
+temp13 = corona[corona['city'] == '성남시'].replace(['성남시'], ['성남시 수정구'])
+temp14 = corona[corona['city'] == '성남시'].replace(['성남시'], ['성남시 중원구'])
+
+temp15 = corona[corona['city'] == '고양시'].replace(['고양시'], ['고양시 덕양구'])
+temp16 = corona[corona['city'] == '고양시'].replace(['고양시'], ['고양시 일산동구'])
+temp17 = corona[corona['city'] == '고양시'].replace(['고양시'], ['고양시 일산서구'])
+
+corona = corona[corona['city'] != '용인시']
+corona = corona[corona['city'] != '안양시']
+corona = corona[corona['city'] != '안산시']
+corona = corona[corona['city'] != '수원시']
+corona = corona[corona['city'] != '성남시']
+corona = corona[corona['city'] != '고양시']
+
+corona = pd.concat([corona, temp1, temp2, temp3, temp4, temp5, temp6, temp7, temp8, temp9, temp10, 
+                    temp11, temp12, temp13, temp14, temp15, temp16, temp17], axis = 0).reset_index(drop = True)
 </code>
 </pre>
 
 <pre>
 <code>
+# 5월 31일까지의 자료만 이용해서 진행
+corona['confirmed_date'] = pd.to_datetime(corona['confirmed_date'])
+corona = corona[corona['confirmed_date'] < pd.to_datetime('2020-06-01')]
+corona = corona.sort_values('confirmed_date').reset_index(drop = True)
+corona.head()
+</code>
+</pre>
 
+![](https://user-images.githubusercontent.com/38639197/105459873-4e344980-5cce-11eb-8d64-c158a1b8aa87.png)
+
+<pre>
+<code>
+covid = corona.copy()
+covid = covid.rename(columns = {'confirmed_date':'운행일자', 'province':'시도', 'city':'시군구명'})
+covid.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105459969-71f78f80-5cce-11eb-8f96-dc68e5088b8f.png)
+
+<pre>
+<code>
+import re
+
+def remove(x):
+    return(re.sub('-', '', x))
 </code>
 </pre>
 
 <pre>
 <code>
-
+covid['운행일자'] = covid['운행일자'].astype(str)
+covid['운행일자'] = covid['운행일자'].apply(remove)
+covid['운행일자'] = covid['운행일자'].astype(int)
+covid.dtypes
 </code>
 </pre>
 
+시도       object
+
+시군구명     object
+
+운행일자      int32
+
+count     int64
+
+dtype: object
+
+### 1.3.3 Tableau 자료 만들기 및 저장
+
+<pre>
+<code>
+# 평균통행시간 및 시도 및 시군구 지역코드 자료 병합
+avgtime = pd.merge(avgtime, area, how = 'inner', on = '이용지역코드')
+
+avgtime.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105460059-93f11200-5cce-11eb-809d-dede27eb2fbc.png)
+
+<pre>
+<code>
+# 병합 후 필요없는 자료 제거
+avgtime = avgtime.drop(['연도', '년월', '이용자유형코드', '시도코드', '시군구코드', '이용지역코드', '통행시간',
+                        '지역구분'], axis = 1)
+</code>
+</pre>
+
+<pre>
+<code>
+# 통행건수 = 0 인 자료는 1로 바꿔줌
+avgtime['통행건수'] = np.where(avgtime['통행건수'] == 0, 1, avgtime['통행건수'])
+avgtime.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105460139-af5c1d00-5cce-11eb-8a96-c39e4d2630f6.png)
+
+<pre>
+<code>
+# 요일 추가
+days = {'요일':['월', '화', '수', '목', '금', '토' ,'일'],
+        '요일구분':[1, 2, 3, 4, 5, 6, 7]
+       }
+days = pd.DataFrame(days)
+
+avgtime = pd.merge(avgtime, days, how = 'left', on = '요일구분').drop(['요일구분'], axis = 1)
+avgtime.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105460203-c7cc3780-5cce-11eb-9e38-09aea24d894a.png)
+
+
+<pre>
+<code>
+# 일자 / 요일 / 시군구 / 시도 Groupby Sum
+vi = avgtime.groupby(['운행일자','요일', '시군구명', '시도명']).sum().drop(['시간대'], axis = 1).reset_index(drop = False)
+vi.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105460245-d87cad80-5cce-11eb-8b41-d4fae80465cc.png)
+
+<pre>
+<code>
+# 2020년 이후 자료만 사용
+vi = vi[vi.운행일자 >= 20200101]
+vi.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105460294-f0543180-5cce-11eb-97a9-9461b4a0a0ff.png)
+
+<pre>
+<code>
+# 코로나 자료 병합
+vi = pd.merge(vi, covid, how = 'left', on = ['운행일자','시군구명']).drop(['시도'], axis = 1)
+vi.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105460367-06fa8880-5ccf-11eb-8029-edae40009748.png)
+
+<pre>
+<code>
+# 공휴일 추가
+vi['공휴일'] = np.where(vi['운행일자'].isin([20200101, 20200124, 20200125, 20200126, 20200127, 20200301, 20200415, 20200430, 20200505]), 1, 0)
+vi.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105460428-1aa5ef00-5ccf-11eb-9092-967b36c315ce.png)
+
+<pre>
+<code>
+# 코로나 자료 결측치 0으로 대체
+vi = vi.fillna(0)
+vi['count'] = vi['count'].astype(int)
+vi.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105460467-2b566500-5ccf-11eb-8979-772d5fa6a38f.png)
+
+<pre>
+<code>
+vi.to_csv('../data/plotdt2.csv',sep=',', header = False, index = False)
+</code>
+</pre>
+
+### 1.3.4 Tableau 결과 시각화
+
+<pre>
+<code>
+IFrame('https://public.tableau.com/views/2_15990561944190/1?:language=ko&:showVizHome=no&:embed=true', width = 1600, height = 800)
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105460558-50e36e80-5ccf-11eb-8901-51eeda604802.png)
+
+### 1.3.5 결과 정리
+
+* 2020 1월 ~ 5월까지 서울, 경기 수도권 지역의 통행량 및 코로나 발생을 비교
+* 통행량은 card data의 통행건수를 통행량으로 사용
+
+* 코로나 발생 현황에 따른 통행량 확인
+  * 1월 20일 한국에서 첫 확진자 발생
+  * 1월 24~25일은 설 연휴로 출퇴근 통행량이 줄어 전체적인 통행량이 줄어듬
+  * 2월 18일 31번 확진자 발생
+  * 2월 29일 확진자 수 813명
+  * 4월 30일(부처님 오신 날) ~ 5월 5일(어린이 날) 황금연휴 --> 이태원 클럽 집단감염
+  * 5월 6일 --> 생활 속 거리두기로 전환
+  * 5월 7일 이태원 클럽 첫번째 확진자 발생
+
+한국에서 첫 코로나 발생(1월 20일)과 설 연휴(1월 24일~27일), 우한에서 입국한 사람 중 확진자가 발생하면서 약간의 교통량 감소가 있었다. 그리고 2월 18일 대구에서 31번째 확진자가 발생하고 신천지 내 코로나 집단감염이 시작되면서 기업들이 재택근무를 실시하면서 교통량이 큰 폭으로 감소했다. 3, 4월에 신천지발 코로나 유행이 좀 가라앉으면서 다시 교통량이 조금씩 올라갔다. 교통량은 계속 증가했고 갑자기 교통량이 줄어든 4월 말 ~ 5월 초는 황금연휴기간이었다. 5월 6일부터 생활 속 거리두기로 전환되고 5월 8일 신천지 코로나 이후로 가장 많은 교통량을 기록했다. 5월 7일 확진자의 동선에 이태원 클럽이 있었고 집단감염으로 이어지면서 교통량이 소폭 줄어들었지만 1주일 후 다시 이태원 클럽 집단감염 전 통행량과 비슷한 추이로 돌아왔다. 수도권 대부분 출퇴근에 의한 통행량이 절대적이라 다른 지역에서도 이와 비슷하게 교통량의 증가 감소가 있었다.
+
+가평군, 양평군은 4월 말 ~ 5월 초 황금연휴에 사람들이 많이 찾는 지역으로 통행량이 증가했으며 이태원 클럽 확진자가 발생한 이후 5월 9일 크게 감소했다.
+
+위의 결과를 종합하면 대부분의 수도권 사람들이 일상생활에서는 출퇴근과 같이 정해진 이동을 보여주는 반면 휴일이 길어질수록 다른 지역으로 이탈하는 것을 확인할 수 있었다.
+
+
+## 1.4 모델 자료 만들기
+
+### 1.4.1 여객 자료 정리 - trn_2020
+
+**1.4.1.1 KR_TB_TR_STN_DAY_CON_20200101_20200531_UTF8.csv 자료 정리**
+
+<pre>
+<code>
+trn_2020 = pd.read_csv("../data/KR_TB_TR_STN_DAY_CON_20200101_20200531_UTF8.csv")
+trn_2020.columns = ['Date', 'stn_no', 'stn_name', 'abrd', 'goff']
+
+trn_2020.head()
+trn_2020.dtypes
+</code>
+</pre>
+
+
+![](https://user-images.githubusercontent.com/38639197/105460680-80927680-5ccf-11eb-91ff-29d97e99d31b.png)
+
+### 1.4.1.2 여객명에 따른 지역 자료 불러오기
+
+![](https://user-images.githubusercontent.com/38639197/105460758-9acc5480-5ccf-11eb-8abf-78f81226d272.png)
+
+### 1.4.1.3 자료 병합
+
+<pre>
+<code>
+trn_2020 = trn_2020.merge(tr_stn_province, how = "left", on = 'stn_name')
+trn_2020 = trn_2020[~trn_2020['province'].isnull()].reset_index(drop = True)
+</code>
+</pre>
+
+### 1.4.1.4 승.하차 자료 타입 숫자로 변형하기
+
+<pre>
+<code>
+def space_remove(x):
+    x = x.replace(" ", "")
+    return x
+
+def comma_remove(x):
+    x = x.replace(",", "")
+    return x
+</code>
+</pre>
+
+<pre>
+<code>
+trn_2020['abrd'] = trn_2020['abrd'].apply(space_remove)
+trn_2020['goff'] = trn_2020['goff'].apply(space_remove)
+
+trn_2020['abrd'] = trn_2020['abrd'].apply(comma_remove)
+trn_2020['goff'] = trn_2020['goff'].apply(comma_remove)
+
+trn_2020['abrd'] = np.where(trn_2020['abrd'] == '-', 0, trn_2020['abrd'])
+trn_2020['goff'] = np.where(trn_2020['goff'] == '-', 0, trn_2020['goff'])
+</code>
+</pre>
+
+<pre>
+<code>
+def error_to_zero(x) :
+    try:
+        my_value = int(x)
+    except TypeError:
+        my_value = 0
+    return my_value
+</code>
+</pre>
+
+<pre>
+<code>
+trn_2020['abrd'] = trn_2020['abrd'].apply(error_to_zero)
+trn_2020['goff'] = trn_2020['goff'].apply(error_to_zero)
+</code>
+</pre>
+
+
+<pre>
+<code>
+trn_2020 = trn_2020.astype({'Date' : str, 'stn_no' : str})
+trn_2020 = trn_2020.groupby([trn_2020['Date'], trn_2020['province']]).sum()
+trn_2020.reset_index(drop = False, inplace = True)
+
+trn_2020.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105460883-c6e7d580-5ccf-11eb-84a9-faf2aafe71e5.png)
+
+<pre>
+<code>
+trn_2020 = trn_2020.rename(columns = {"abrd" : "trn_abrd", "goff" : "trn_goff"})
+trn_2020['Date'] = pd.to_datetime(trn_2020['Date'], format = "%Y%m%d")
+trn_2020.rename(columns = {'Date' : 'date'}, inplace = True)
+
+trn_2020.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105460939-db2bd280-5ccf-11eb-9558-c752742f6a52.png)
+
+**1.4.1.5 모델에 사용할 변수 생성**
+
+<pre>
+<code>
+trn_2020['trn_region_cnt'] = trn_2020['trn_abrd'] + trn_2020['trn_goff']
+
+del trn_2020['trn_abrd']
+del trn_2020['trn_goff']
+
+trn_2020.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105460999-f39bed00-5ccf-11eb-85eb-c5c3b670ee73.png)
+
+<pre>
+<code>
+t_1_region_trn = trn_2020.copy()
+
+t_1_region_trn['date'] = t_1_region_trn['date'] + pd.to_timedelta(1, 'day')
+t_1_region_trn.rename(columns = {'trn_region_cnt' : 't_1_region_trn_use_cnt'}, inplace = True)
+
+t_1_region_trn.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105461051-06162680-5cd0-11eb-9793-428ef6695f26.png)
+
+<pre>
+<code>
+t_2_region_trn = trn_2020.copy()
+
+t_2_region_trn['date'] = t_2_region_trn['date'] + pd.to_timedelta(2, 'day')
+t_2_region_trn.rename(columns = {'trn_region_cnt' : 't_2_region_trn_use_cnt'}, inplace = True)
+
+t_2_region_trn.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105461124-1cbc7d80-5cd0-11eb-8290-b26e31be9651.png)
+
+<pre>
+<code>
+t_3_region_trn = trn_2020.copy()
+
+t_3_region_trn['date'] = t_3_region_trn['date'] + pd.to_timedelta(3, 'day')
+t_3_region_trn.rename(columns = {'trn_region_cnt' : 't_3_region_trn_use_cnt'}, inplace = True)
+
+t_3_region_trn.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105461172-33fb6b00-5cd0-11eb-984f-5b7a93db366d.png)
+
+<pre>
+<code>
+# 전체 승.하차 이용 인원 합계
+trn_kor_2020 = trn_2020.groupby('date').sum().reset_index(drop = False)
+trn_kor_2020.rename(columns = {'trn_region_cnt' : 'trn_kor_cnt'}, inplace = True)
+
+t_1_kor_trn = trn_kor_2020.copy()
+
+t_1_kor_trn['date'] = t_1_kor_trn['date'] + pd.to_timedelta(1, 'day')
+t_1_kor_trn.rename(columns = {'trn_kor_cnt' : 't_1_kor_trn_use_cnt'}, inplace = True)
+
+t_1_kor_trn.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105461514-acfac280-5cd0-11eb-8fd1-8b892752187e.png)
+
+<pre>
+<code>
+t_2_kor_trn = trn_kor_2020.copy()
+
+t_2_kor_trn['date'] = t_2_kor_trn['date'] + pd.to_timedelta(2, 'day')
+t_2_kor_trn.rename(columns = {'trn_kor_cnt' : 't_2_kor_trn_use_cnt'}, inplace = True)
+
+t_2_kor_trn.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105461558-c00d9280-5cd0-11eb-972e-6edf52d4d8eb.png)
+
+<pre>
+<code>
+t_3_kor_trn = trn_kor_2020.copy()
+
+t_3_kor_trn['date'] = t_3_kor_trn['date'] + pd.to_timedelta(3, 'day')
+t_3_kor_trn.rename(columns = {'trn_kor_cnt' : 't_3_kor_trn_use_cnt'}, inplace = True)
+
+t_3_kor_trn.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105461621-d582bc80-5cd0-11eb-8fbd-514b88708f98.png)
+
+<pre>
+<code>
+trn_data = trn_2020[['date', 'province']].merge(t_1_region_trn, how = 'left', on = ['date', 'province'])
+trn_data = trn_data.merge(t_2_region_trn, how = 'left', on = ['date', 'province'])
+trn_data = trn_data.merge(t_3_region_trn, how = 'left', on = ['date', 'province'])
+
+trn_data = trn_data.merge(t_1_kor_trn, how = 'left', on = ['date'])
+trn_data = trn_data.merge(t_2_kor_trn, how = 'left', on = ['date'])
+trn_data = trn_data.merge(t_3_kor_trn, how = 'left', on = ['date'])
+</code>
+</pre>
+
+<pre>
+<code>
+trn_data.head(50)
+</code>
+</pre>
+
+| date | province | t_1_region_trn_use_cnt | t_2_region_trn_use_cnt | t_3_region_trn_use_cnt | t_1_kor_trn_use_cnt | t_2_kor_trn_use_cnt | t_3_kor_trn_use_cnt |  |
+|-:|-:|-:|-:|-:|-:|-:|-:|-|
+| 0 | 2020-01-01 | 강원도 | NaN | NaN | NaN | NaN | NaN | NaN |
+| 1 | 2020-01-01 | 경기도 | NaN | NaN | NaN | NaN | NaN | NaN |
+| 2 | 2020-01-01 | 경상남도 | NaN | NaN | NaN | NaN | NaN | NaN |
+| 3 | 2020-01-01 | 경상북도 | NaN | NaN | NaN | NaN | NaN | NaN |
+| 4 | 2020-01-01 | 광주 | NaN | NaN | NaN | NaN | NaN | NaN |
+| 5 | 2020-01-01 | 대구 | NaN | NaN | NaN | NaN | NaN | NaN |
+| 6 | 2020-01-01 | 대전 | NaN | NaN | NaN | NaN | NaN | NaN |
+| 7 | 2020-01-01 | 부산 | NaN | NaN | NaN | NaN | NaN | NaN |
+| 8 | 2020-01-01 | 서울 | NaN | NaN | NaN | NaN | NaN | NaN |
+| 9 | 2020-01-01 | 세종 | NaN | NaN | NaN | NaN | NaN | NaN |
+| 10 | 2020-01-01 | 울산 | NaN | NaN | NaN | NaN | NaN | NaN |
+| 11 | 2020-01-01 | 인천 | NaN | NaN | NaN | NaN | NaN | NaN |
+| 12 | 2020-01-01 | 전라남도 | NaN | NaN | NaN | NaN | NaN | NaN |
+| 13 | 2020-01-01 | 전라북도 | NaN | NaN | NaN | NaN | NaN | NaN |
+| 14 | 2020-01-01 | 충청남도 | NaN | NaN | NaN | NaN | NaN | NaN |
+| 15 | 2020-01-01 | 충청북도 | NaN | NaN | NaN | NaN | NaN | NaN |
+| 16 | 2020-01-02 | 강원도 | 45265.0 | NaN | NaN | 727850.0 | NaN | NaN |
+| 17 | 2020-01-02 | 경기도 | 83078.0 | NaN | NaN | 727850.0 | NaN | NaN |
+| 18 | 2020-01-02 | 경상남도 | 22170.0 | NaN | NaN | 727850.0 | NaN | NaN |
+| 19 | 2020-01-02 | 경상북도 | 57315.0 | NaN | NaN | 727850.0 | NaN | NaN |
+| 20 | 2020-01-02 | 광주 | 14157.0 | NaN | NaN | 727850.0 | NaN | NaN |
+| 21 | 2020-01-02 | 대구 | 60398.0 | NaN | NaN | 727850.0 | NaN | NaN |
+| 22 | 2020-01-02 | 대전 | 51166.0 | NaN | NaN | 727850.0 | NaN | NaN |
+| 23 | 2020-01-02 | 부산 | 61383.0 | NaN | NaN | 727850.0 | NaN | NaN |
+| 24 | 2020-01-02 | 서울 | 172600.0 | NaN | NaN | 727850.0 | NaN | NaN |
+| 25 | 2020-01-02 | 세종 | 8256.0 | NaN | NaN | 727850.0 | NaN | NaN |
+| 26 | 2020-01-02 | 울산 | 18079.0 | NaN | NaN | 727850.0 | NaN | NaN |
+| 27 | 2020-01-02 | 인천 | 1399.0 | NaN | NaN | 727850.0 | NaN | NaN |
+| 28 | 2020-01-02 | 전라남도 | 27096.0 | NaN | NaN | 727850.0 | NaN | NaN |
+| 29 | 2020-01-02 | 전라북도 | 31250.0 | NaN | NaN | 727850.0 | NaN | NaN |
+| 30 | 2020-01-02 | 충청남도 | 48463.0 | NaN | NaN | 727850.0 | NaN | NaN |
+| 31 | 2020-01-02 | 충청북도 | 25775.0 | NaN | NaN | 727850.0 | NaN | NaN |
+| 32 | 2020-01-03 | 강원도 | 30420.0 | 45265.0 | NaN | 702242.0 | 727850.0 | NaN |
+| 33 | 2020-01-03 | 경기도 | 87763.0 | 83078.0 | NaN | 702242.0 | 727850.0 | NaN |
+| 34 | 2020-01-03 | 경상남도 | 22700.0 | 22170.0 | NaN | 702242.0 | 727850.0 | NaN |
+| 35 | 2020-01-03 | 경상북도 | 59699.0 | 57315.0 | NaN | 702242.0 | 727850.0 | NaN |
+| 36 | 2020-01-03 | 광주 | 12356.0 | 14157.0 | NaN | 702242.0 | 727850.0 | NaN |
+| 37 | 2020-01-03 | 대구 | 61012.0 | 60398.0 | NaN | 702242.0 | 727850.0 | NaN |
+| 38 | 2020-01-03 | 대전 | 48300.0 | 51166.0 | NaN | 702242.0 | 727850.0 | NaN |
+| 39 | 2020-01-03 | 부산 | 52342.0 | 61383.0 | NaN | 702242.0 | 727850.0 | NaN |
+| 40 | 2020-01-03 | 서울 | 172285.0 | 172600.0 | NaN | 702242.0 | 727850.0 | NaN |
+| 41 | 2020-01-03 | 세종 | 8283.0 | 8256.0 | NaN | 702242.0 | 727850.0 | NaN |
+| 42 | 2020-01-03 | 울산 | 17717.0 | 18079.0 | NaN | 702242.0 | 727850.0 | NaN |
+| 43 | 2020-01-03 | 인천 | 1163.0 | 1399.0 | NaN | 702242.0 | 727850.0 | NaN |
+| 44 | 2020-01-03 | 전라남도 | 22337.0 | 27096.0 | NaN | 702242.0 | 727850.0 | NaN |
+| 45 | 2020-01-03 | 전라북도 | 27434.0 | 31250.0 | NaN | 702242.0 | 727850.0 | NaN |
+| 46 | 2020-01-03 | 충청남도 | 49583.0 | 48463.0 | NaN | 702242.0 | 727850.0 | NaN |
+| 47 | 2020-01-03 | 충청북도 | 28848.0 | 25775.0 | NaN | 702242.0 | 727850.0 | NaN |
+| 48 | 2020-01-04 | 강원도 | 35584.0 | 30420.0 | 45265.0 | 850714.0 | 702242.0 | 727850.0 |
+| 49 | 2020-01-04 | 경기도 | 102441.0 | 87763.0 | 83078.0 | 850714.0 | 702242.0 | 727850.0 |
+
+
+### 1.4.2 대중 교통 자료 정리
+
+* 사용 자료 정리
+  * DM_PUBTRF_USESTF_T.dat
+  * DD_AREA.dat
+
+
+**1.4.2.1 DM_PUBTRF_USESTF_T.dat 자료 정리**
+
+
+
+<pre>
+<code>
+skip_list = [0, 1e7, 2e7, 3e7, 4e7, 5e7, 6e7, 7e7, 8e7, 9e7, 10e7, 11e7, 12e7, 13e7, 14e7]
+
+for idx, value in enumerate(skip_list) :
+    usestf = pd.read_csv("../data/DM_PUBTRF_USESTF_T.dat", skiprows = int(value), nrows = 1e7, sep = '|', header = None)
+    columns = ['년도', '년월', '운행 일자', '요일 구분', '이용자 유형 코드', '정산사 ID', '정산 지역 코드',
+               '교통수단 구분 코드', '노선 ID', '정류장 ID', '시도 코드', '시군구 코드', '이용 지역 코드', '이용 인원']
+    usestf.columns = columns
+
+    del usestf['년도']
+    del usestf['년월']
+    del usestf['요일 구분']
+    del usestf['이용자 유형 코드']
+    del usestf['정산사 ID']
+    del usestf['정산 지역 코드']
+    del usestf['노선 ID']
+    del usestf['정류장 ID']
+    del usestf['시도 코드']
+    del usestf['이용 지역 코드']
+
+    usestf.rename(columns = {'시군구 코드' : '이용 지역 코드'}, inplace = True)
+
+    usestf.to_csv("../data/DM_PUBRF_USESTF_T_" + str(idx) + ".csv", index = False)
+
+def SD_CD_추출(x):
+    x = x[:2]
+    return x
+
+USESTF_T_0 = pd.read_csv("../data/DM_PUBTRF_USESTF_T_0.csv")
+USESTF_T_0 = USESTF_T_0.astype({'이용 지역 코드' : str})
+USESTF_T_0['이용 지역 코드'] = USESTF_T_0['이용 지역 코드'].apply(SD_CD_추출)
+
+USESTF_T_1 = pd.read_csv("../data/DM_PUBTRF_USESTF_T_1.csv")
+USESTF_T_1 = USESTF_T_1.astype({'이용 지역 코드' : str})
+USESTF_T_1['이용 지역 코드'] = USESTF_T_1['이용 지역 코드'].apply(SD_CD_추출)
+
+USESTF_T_2 = pd.read_csv("../data/DM_PUBTRF_USESTF_T_2.csv")
+USESTF_T_2 = USESTF_T_2.astype({'이용 지역 코드' : str})
+USESTF_T_2['이용 지역 코드'] = USESTF_T_2['이용 지역 코드'].apply(SD_CD_추출)
+
+USESTF_T_3 = pd.read_csv("../data/DM_PUBTRF_USESTF_T_3.csv")
+USESTF_T_3 = USESTF_T_3.astype({'이용 지역 코드' : str})
+USESTF_T_3['이용 지역 코드'] = USESTF_T_3['이용 지역 코드'].apply(SD_CD_추출)
+
+USESTF_T_4 = pd.read_csv("../data/DM_PUBTRF_USESTF_T_4.csv")
+USESTF_T_4 = USESTF_T_4.astype({'이용 지역 코드' : str})
+USESTF_T_4['이용 지역 코드'] = USESTF_T_4['이용 지역 코드'].apply(SD_CD_추출)
+
+USESTF_T_5 = pd.read_csv("../data/DM_PUBTRF_USESTF_T_5.csv")
+USESTF_T_5 = USESTF_T_5.astype({'이용 지역 코드' : str})
+USESTF_T_5['이용 지역 코드'] = USESTF_T_5['이용 지역 코드'].apply(SD_CD_추출)
+
+USESTF_T_6 = pd.read_csv("../data/DM_PUBTRF_USESTF_T_6.csv")
+USESTF_T_6 = USESTF_T_6.astype({'이용 지역 코드' : str})
+USESTF_T_6['이용 지역 코드'] = USESTF_T_6['이용 지역 코드'].apply(SD_CD_추출)
+
+USESTF_T_7 = pd.read_csv("../data/DM_PUBTRF_USESTF_T_7.csv")
+USESTF_T_7 = USESTF_T_7.astype({'이용 지역 코드' : str})
+USESTF_T_7['이용 지역 코드'] = USESTF_T_7['이용 지역 코드'].apply(SD_CD_추출)
+
+USESTF_T_8 = pd.read_csv("../data/DM_PUBTRF_USESTF_T_8.csv")
+USESTF_T_8 = USESTF_T_8.astype({'이용 지역 코드' : str})
+USESTF_T_8['이용 지역 코드'] = USESTF_T_8['이용 지역 코드'].apply(SD_CD_추출)
+
+USESTF_T_9 = pd.read_csv("../data/DM_PUBTRF_USESTF_T_9.csv")
+USESTF_T_9 = USESTF_T_9.astype({'이용 지역 코드' : str})
+USESTF_T_9['이용 지역 코드'] = USESTF_T_9['이용 지역 코드'].apply(SD_CD_추출)
+
+USESTF_T_10 = pd.read_csv("../data/DM_PUBTRF_USESTF_T_10.csv")
+USESTF_T_10 = USESTF_T_10.astype({'이용 지역 코드' : str})
+USESTF_T_10['이용 지역 코드'] = USESTF_T_10['이용 지역 코드'].apply(SD_CD_추출)
+
+USESTF_T_11 = pd.read_csv("../data/DM_PUBTRF_USESTF_T_11.csv")
+USESTF_T_11 = USESTF_T_11.astype({'이용 지역 코드' : str})
+USESTF_T_11['이용 지역 코드'] = USESTF_T_11['이용 지역 코드'].apply(SD_CD_추출)
+
+USESTF_T_12 = pd.read_csv("../data/DM_PUBTRF_USESTF_T_12.csv")
+USESTF_T_12 = USESTF_T_12.astype({'이용 지역 코드' : str})
+USESTF_T_12['이용 지역 코드'] = USESTF_T_12['이용 지역 코드'].apply(SD_CD_추출)
+
+USESTF_T_13 = pd.read_csv("../data/DM_PUBTRF_USESTF_T_13.csv")
+USESTF_T_13 = USESTF_T_13.astype({'이용 지역 코드' : str})
+USESTF_T_13['이용 지역 코드'] = USESTF_T_13['이용 지역 코드'].apply(SD_CD_추출)
+
+USESTF_T_14 = pd.read_csv("../data/DM_PUBTRF_USESTF_T_14.csv")
+USESTF_T_14 = USESTF_T_14.astype({'이용 지역 코드' : str})
+USESTF_T_14['이용 지역 코드'] = USESTF_T_14['이용 지역 코드'].apply(SD_CD_추출)
+
+DM_PUBTRF_USESTF_T_fin = pd.concat([USESTF_T_0, USESTF_T_1, USESTF_T_2, USESTF_T_3, USESTF_T_4, USESTF_T_5,
+                                    USESTF_T_6, USESTF_T_7, USESTF_T_8, USESTF_T_9, USESTF_T_10, USESTF_T_11,
+                                    USESTF_T_12, USESTF_T_13, USESTF_T_14], axis = 0)
+
+DM_PUBTRF_USESTF_T_fin = DM_PUBTRF_USESTF_T_fin[DM_PUBTRF_USESTF_T_fin['이용 지역 코드'] != "99"]
+
+DM_PUBTRF_USESTF_T_fin = DM_PUBTRF_USESTF_T_fin[DM_PUBTRF_USESTF_T_fin['교통수단 구분 코드'] != '~']
+
+DM_PUBTRF_USESTF_T_fin.to_csv("../data/DM_PUBTRF_USESTF_T_fin.csv", index = False)
+</code>
+</pre>
 <pre>
 <code>
 
