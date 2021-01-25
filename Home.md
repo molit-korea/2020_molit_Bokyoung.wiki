@@ -2900,31 +2900,70 @@ def lgb_hyper_param(learning_rate, n_estimators, max_depth, subsample, reg_alpha
 </code>
 </pre>
 
-2.6.2.3 Bayesian Optimization 적용
-<pre>
-<code>
-
-</code>
-</pre>
+**2.6.2.3 Bayesian Optimization 적용**
 
 <pre>
 <code>
-
-</code>
+lgb_optimizer = BayesianOptimization(f = lgb_hyper_param, pbounds = lgb_param_bounds, random_state = 123)
+lgb_optimizer.maximize(init_points = 5, n_iter = 50)</code>
 </pre>
+
+![](https://user-images.githubusercontent.com/38639197/105649280-f32f6c00-5ef2-11eb-90e5-a130ed149814.png)
+![](https://user-images.githubusercontent.com/38639197/105649294-ff1b2e00-5ef2-11eb-989f-3ab616d310e0.png)
+
+
+
+**https://user-images.githubusercontent.com/38639197/105649294-ff1b2e00-5ef2-11eb-989f-3ab616d310e0.png**
+
 <pre>
 <code>
+lgb_bayes_params = lgb_optimizer.max['params']
 
+Bayes_LGB = lgb.LGBMRegressor(learning_rate = lgb_bayes_params['learning_rate'], 
+                              n_estimators = int(lgb_bayes_params['n_estimators']), 
+                              max_depth = int(lgb_bayes_params['max_depth']), 
+                              subsample = lgb_bayes_params['subsample'], 
+                              reg_alpha = lgb_bayes_params['reg_alpha'], 
+                              reg_lambda = lgb_bayes_params['reg_lambda'], 
+                              colsample_bytree = lgb_bayes_params['colsample_bytree'], 
+                              n_jobs = 8, random_state = 123)
+
+Bayes_LGB.fit(X_train, y_train)
 </code>
 </pre>
+
+LGBMRegressor(colsample_bytree=0.6707920158730264,
+
+              learning_rate=0.08855611439598507, max_depth=9, n_estimators=582,
+
+              n_jobs=8, random_state=123, reg_alpha=0.9899240945642725,
+
+              reg_lambda=0.8862945957255598, subsample=0.5573551927974085)
+
+
+**2.6.4 Test 데이터에 대한 MAE 확인**
 
 
 <pre>
 <code>
+lgb_pred_after_optim = Bayes_LGB.predict(X_test).round(0)
+lgb_mae_after_optim = MAE(y_test, lgb_pred_after_optim)
 
+print("Bayesian optimization MAE : %.4f" % lgb_mae_after_optim)
 </code>
 </pre>
 
+Bayesian optimization MAE : 30069.9355
+
+**2.6.5 모델 저장 및 결과 값 저장**
+
+<pre>
+<code>
+joblib.dump(Bayes_LGB, '../model/Bayes_LGB.pkl') # Bayes_LGB = joblib.load('../model/Bayes_LGB.pkl')
+</code>
+</pre>
+
+joblib.dump(Bayes_LGB, '../model/Bayes_LGB.pkl') # Bayes_LGB = joblib.load('../model/Bayes_LGB.pkl')
 <pre>
 <code>
 
