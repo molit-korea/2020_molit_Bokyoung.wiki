@@ -2807,50 +2807,100 @@ print("Bayesian optimization MAE : %.4f" % xgb_mae_after_optim)
 </pre>
 
 Bayesian optimization MAE : 28204.4004
+
+**2.5.5 모델 저장 및 결과 값 저장**
+
 <pre>
 <code>
-
+joblib.dump(Bayes_XGB, '../model/Bayes_XGB.pkl') # Bayes_XGB = joblib.load('../model/Bayes_XGB.pkl')
 </code>
 </pre>
 
 
-<pre>
-<code>
-
-</code>
-</pre>
+['../model/Bayes_XGB.pkl']
 
 <pre>
 <code>
-
-</code>
-</pre>
-
-<pre>
-<code>
-
+refer_test['xgb_pred'] = xgb_pred_after_optim
 </code>
 </pre>
 
 <pre>
 <code>
-
+refer_test.head()
 </code>
 </pre>
+
+![](https://user-images.githubusercontent.com/38639197/105649194-861bd680-5ef2-11eb-920f-f0465ea1a15e.png)
+
+
+### 2.6 Light GBM
+
+**2.6.1 평가 지표**
 
 
 <pre>
 <code>
-
+def MAE(y_true, y_pred): 
+    return np.mean(np.abs((y_true - y_pred)))
 </code>
 </pre>
+
+**2.6.2 Model Tuning - Bayesian Optimization**
+
+2.6.2.1 Light GBM Parameter setting
 
 <pre>
 <code>
-
+lgb_param_bounds = {'learning_rate' : (0.001, 0.1), # 학습률
+                    'n_estimators':  (100, 1000), # 결정 트리의 개수
+                    'max_depth': (2, 10), # 트리의 깊이
+                    'subsample': (0.4, 1),
+                    'reg_alpha': (0, 1),
+                    'reg_lambda': (0, 1),
+                    'colsample_bytree': (0.3, 1)
+                   }
 </code>
 </pre>
 
+2.6.2.2 Bayesian Optimization 적용을 위한 함수 구현
+
+<pre>
+<code>
+def lgb_hyper_param(learning_rate, n_estimators, max_depth, subsample, reg_alpha, reg_lambda, colsample_bytree, df = df, n_splits = 10):
+    
+    cv = KFold(n_splits = n_splits, shuffle = True, random_state = 123)
+    
+    mae_res = []
+    
+    for i, (idx_train, idx_test) in enumerate(cv.split(df)) :
+        df_train = df.iloc[idx_train]
+        df_test = df.iloc[idx_test]
+        
+        df_train_X = df_train.drop('target', axis=1)
+        df_train_y = df_train.target
+
+        df_test_X = df_test.drop('target', axis=1)
+        df_test_y = df_test.target
+    
+        n_estimators = int(n_estimators)
+        max_depth = int(max_depth)
+
+        clf = lgb.LGBMRegressor(learning_rate = learning_rate, n_estimators = n_estimators, max_depth = max_depth, subsample = subsample, 
+                                reg_alpha = reg_alpha, reg_lambda = reg_lambda, colsample_bytree = colsample_bytree, n_jobs = 8, random_state = 123)
+
+        clf.fit(df_train_X, df_train_y)
+
+        lgb_pred_after_optim = clf.predict(df_test_X).round(0)
+        temp = MAE(df_test_y, lgb_pred_after_optim)
+        
+        mae_res.append(temp)
+    
+    return -np.mean(mae_res)
+</code>
+</pre>
+
+2.6.2.3 Bayesian Optimization 적용
 <pre>
 <code>
 
