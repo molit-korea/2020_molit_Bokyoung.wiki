@@ -2195,7 +2195,545 @@ dm_usestf_smy.head()
 </code>
 </pre>
 
+![](https://user-images.githubusercontent.com/38639197/105648378-7601f800-5eee-11eb-8160-0edad96d1bd2.png)
 
+1.4.5.2 자료 병합 - 지역 자료 병합
+
+<pre>
+<code>
+dm_usestf_smy = dm_usestf_smy.merge(card_data_address, how = 'left', on = 'SD_CD').drop(columns = ['SD_CD', 'SGG_CD'], axis = 1)[['OPRAT_DATE', 'SD_NM', 'USE_STFC']].rename(columns = {'OPRAT_DATE' : 'date', 'SD_NM' : 'province', 'USE_STFC' : 'target'})
+
+dm_usestf_smy.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105648429-a5b10000-5eee-11eb-9da2-7025dab4d9d2.png)
+
+<pre>
+<code>
+dm_usestf_smy['date'] = pd.to_datetime(dm_usestf_smy['date'], format = "%Y%m%d")
+dm_usestf_smy = dm_usestf_smy[dm_usestf_smy['date'] >= pd.to_datetime('2020-01-01')].reset_index(drop = True)
+
+dm_usestf_smy.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105648462-e01a9d00-5eee-11eb-9399-5ba257e5297d.png)
+
+<pre>
+<code>
+dm_usestf_smy = dm_usestf_smy.groupby(['date', 'province']).sum().reset_index(drop = False)
+
+dm_usestf_smy.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105648475-faed1180-5eee-11eb-991d-e2d71649b13a.png)
+
+<pre>
+<code>
+model_data = corona_data.merge(public_transport_data, how = 'left', on = ['date', 'province'])
+
+model_data = model_data.merge(trn_data, how = 'left', on = ['date', 'province'])
+
+model_data = model_data.merge(dm_sttn_suprt_t, how = 'left', on = ['date', 'province'])
+
+model_data.head()
+</code>
+</pre>
+
+| date | province | t_1_region_confirmed_people | t_2_region_confirmed_people | t_3_region_confirmed_people | t_1_kor_confirmed_people | t_2_kor_confirmed_people | t_3_kor_confirmed_people | corona_section | t_1_region_bus_use_cnt | ... | t_3_kor_sbwy_use_cnt | t_1_region_trn_use_cnt | t_2_region_trn_use_cnt | t_3_region_trn_use_cnt | t_1_kor_trn_use_cnt | t_2_kor_trn_use_cnt | t_3_kor_trn_use_cnt | t_1_region_sttn_cnt | t_1_region_blup_area | t_1_region_suprt |  |
+|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-|
+| 0 | 2020-01-01 | 서울 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 | NaN | ... | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+| 1 | 2020-01-01 | 부산 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 | NaN | ... | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+| 2 | 2020-01-01 | 대구 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 | NaN | ... | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+| 3 | 2020-01-01 | 인천 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 | NaN | ... | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+| 4 | 2020-01-01 | 광주 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 | NaN | ... | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN |
+
+
+
+1.4.6.2 주말 및 공휴일 변수 생성
+
+<pre>
+<code>
+# 주말 변수
+def weekday_find(x) :
+    x = x.weekday()
+    return x
+
+model_data['weekday'] = model_data['date'].apply(weekday_find)
+model_data['weekday'] = np.where(model_data['weekday'].isin([5, 6]), 1, 0)
+
+# 공휴일 변수
+holiday_index1 = (model_data['date'] >= pd.to_datetime('2020-01-24')) <= pd.to_datetime('2020-01-27'))
+holiday_index2 = model_data['date'] == pd.to_datetime('2020-03-01')
+holiday_index3 = model_data['date'] == pd.to_datetime('2020-04-15')
+holiday_index4 = model_data['date'] == pd.to_datetime('2020-04-30')
+holiday_index5 = model_data['date'] == pd.to_datetime('2020-05-05')
+
+holiday_index = holiday_index1 | holiday_index2 | holiday_index3 | holiday_index4 | holiday_index5
+model_data['holiday'] = np.where(holiday_index, 1, 0)
+
+model_data.head()
+</code>
+</pre>
+
+| date | province | t_1_region_confirmed_people | t_2_region_confirmed_people | t_3_region_confirmed_people | t_1_kor_confirmed_people | t_2_kor_confirmed_people | t_3_kor_confirmed_people | corona_section | t_1_region_bus_use_cnt | ... | t_2_region_trn_use_cnt | t_3_region_trn_use_cnt | t_1_kor_trn_use_cnt | t_2_kor_trn_use_cnt | t_3_kor_trn_use_cnt | t_1_region_sttn_cnt | t_1_region_blup_area | t_1_region_suprt | weekday | holiday |  |
+|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-|
+| 0 | 2020-01-01 | 서울 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 | NaN | ... | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | 0 | 0 |
+| 1 | 2020-01-01 | 부산 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 | NaN | ... | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | 0 | 0 |
+| 2 | 2020-01-01 | 대구 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 | NaN | ... | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | 0 | 0 |
+| 3 | 2020-01-01 | 인천 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 | NaN | ... | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | 0 | 0 |
+| 4 | 2020-01-01 | 광주 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 | NaN | ... | NaN | NaN | NaN | NaN | NaN | NaN | NaN | NaN | 0 | 0 |
+
+
+
+1.4.6.3 Target 자료 병합
+
+
+<pre>
+<code>
+model_data = model_data.merge(dm_usestf_smy, how = 'left', on = ['date', 'province'])
+
+model_data.head()
+</code>
+</pre>
+
+| date | province | t_1_region_confirmed_people | t_2_region_confirmed_people | t_3_region_confirmed_people | t_1_kor_confirmed_people | t_2_kor_confirmed_people | t_3_kor_confirmed_people | corona_section | t_1_region_bus_use_cnt | ... | t_3_region_trn_use_cnt | t_1_kor_trn_use_cnt | t_2_kor_trn_use_cnt | t_3_kor_trn_use_cnt | t_1_region_sttn_cnt | t_1_region_blup_area | t_1_region_suprt | weekday | holiday | target |  |
+|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-|
+| 0 | 2020-01-01 | 서울 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 | NaN | ... | NaN | NaN | NaN | NaN | NaN | NaN | NaN | 0 | 0 | 2209476 |
+| 1 | 2020-01-01 | 부산 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 | NaN | ... | NaN | NaN | NaN | NaN | NaN | NaN | NaN | 0 | 0 | 591687 |
+| 2 | 2020-01-01 | 대구 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 | NaN | ... | NaN | NaN | NaN | NaN | NaN | NaN | NaN | 0 | 0 | 252025 |
+| 3 | 2020-01-01 | 인천 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 | NaN | ... | NaN | NaN | NaN | NaN | NaN | NaN | NaN | 0 | 0 | 383054 |
+| 4 | 2020-01-01 | 광주 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 | NaN | ... | NaN | NaN | NaN | NaN | NaN | NaN | NaN | 0 | 0 | 99719 |
+
+
+| date | province | t_1_region_confirmed_people | t_2_region_confirmed_people | t_3_region_confirmed_people | t_1_kor_confirmed_people | t_2_kor_confirmed_people | t_3_kor_confirmed_people | corona_section | t_1_region_bus_use_cnt | ... | t_3_region_trn_use_cnt | t_1_kor_trn_use_cnt | t_2_kor_trn_use_cnt | t_3_kor_trn_use_cnt | t_1_region_sttn_cnt | t_1_region_blup_area | t_1_region_suprt | weekday | holiday | target |  |
+|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-|
+| 0 | 2020-01-01 | 서울 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 | NaN | ... | NaN | NaN | NaN | NaN | NaN | NaN | NaN | 0 | 0 | 2209476 |
+| 1 | 2020-01-01 | 부산 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 | NaN | ... | NaN | NaN | NaN | NaN | NaN | NaN | NaN | 0 | 0 | 591687 |
+| 2 | 2020-01-01 | 대구 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 | NaN | ... | NaN | NaN | NaN | NaN | NaN | NaN | NaN | 0 | 0 | 252025 |
+| 3 | 2020-01-01 | 인천 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 | NaN | ... | NaN | NaN | NaN | NaN | NaN | NaN | NaN | 0 | 0 | 383054 |
+| 4 | 2020-01-01 | 광주 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 | NaN | ... | NaN | NaN | NaN | NaN | NaN | NaN | NaN | 0 | 0 | 99719 |
+
+
+1.4.6.4 결측치 제거
+
+  * t시점을 예측하기 위해 t-1 ~ t-3 시점까지 자료를 구성
+  * 주어진 자료가 2020-01-01 ~ 2020-05-31까지이므로 2020-01-04 이후의 자료를 모델링 자료로 사용
+
+
+<pre>
+<code>
+
+model_data = model_data[model_data['date'] >= pd.to_datetime('2020-01-04')]
+
+model_data.head()
+</code>
+</pre>
+
+| date | province | t_1_region_confirmed_people | t_2_region_confirmed_people | t_3_region_confirmed_people | t_1_kor_confirmed_people | t_2_kor_confirmed_people | t_3_kor_confirmed_people | corona_section | t_1_region_bus_use_cnt | ... | t_3_region_trn_use_cnt | t_1_kor_trn_use_cnt | t_2_kor_trn_use_cnt | t_3_kor_trn_use_cnt | t_1_region_sttn_cnt | t_1_region_blup_area | t_1_region_suprt | weekday | holiday | target |  |
+|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-|
+| 34 | 2020-01-04 | 서울 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 | 2078547.0 | ... | 172600.0 | 850714.0 | 702242.0 | 727850.0 | 21330.0 | 362.0 | 1485.51 | 1 | 0 | 3303449 |
+| 35 | 2020-01-04 | 부산 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 | 610772.0 | ... | 61383.0 | 850714.0 | 702242.0 | 727850.0 | 8082.0 | 232.0 | 651.55 | 1 | 0 | 845155 |
+| 36 | 2020-01-04 | 대구 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 | 283531.0 | ... | 60398.0 | 850714.0 | 702242.0 | 727850.0 | 3027.0 | 181.0 | 143.71 | 1 | 0 | 401506 |
+| 37 | 2020-01-04 | 인천 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 | 445096.0 | ... | 1399.0 | 850714.0 | 702242.0 | 727850.0 | 5865.0 | 202.0 | 556.33 | 1 | 0 | 574230 |
+| 38 | 2020-01-04 | 광주 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 | 174208.0 | ... | 14157.0 | 850714.0 | 702242.0 | 727850.0 | 2122.0 | 106.0 | 101.44 | 1 | 0 | 148480 |
+
+<pre>
+<code>
+# 지하철 및 여객이 없는 지역이 있으므로 해당 값은 0으로 대체
+model_data = model_data.fillna(0)
+
+model_data.isnull().sum()
+</code>
+</pre>
+
+
+date                           0
+
+province                       0
+
+t_1_region_confirmed_people    0
+
+t_2_region_confirmed_people    0
+
+t_3_region_confirmed_people    0
+
+t_1_kor_confirmed_people       0
+
+t_2_kor_confirmed_people       0
+
+t_3_kor_confirmed_people       0
+
+corona_section                 0
+
+t_1_region_bus_use_cnt         0
+
+t_2_region_bus_use_cnt         0
+
+t_3_region_bus_use_cnt         0
+
+t_1_kor_bus_use_cnt            0
+
+t_2_kor_bus_use_cnt            0
+
+t_3_kor_bus_use_cnt            0
+
+t_1_region_sbwy_use_cnt        0
+
+t_2_region_sbwy_use_cnt        0
+
+t_3_region_sbwy_use_cnt        0
+
+t_1_kor_sbwy_use_cnt           0
+
+t_2_kor_sbwy_use_cnt           0
+
+t_3_kor_sbwy_use_cnt           0
+
+t_1_region_trn_use_cnt         0
+
+t_2_region_trn_use_cnt         0
+
+t_3_region_trn_use_cnt         0
+
+t_1_kor_trn_use_cnt            0
+
+t_2_kor_trn_use_cnt            0
+
+t_3_kor_trn_use_cnt            0
+
+t_1_region_sttn_cnt            0
+
+t_1_region_blup_area           0
+
+t_1_region_suprt               0
+
+weekday                        0
+
+holiday                        0
+
+target                         0
+
+dtype: int64
+
+
+## 2. 모델링
+
+### 2.1 자료 전처리
+
+  * 지역 변수를 dummy화 시킬 때, LightGBM Catboost 등에서 한글 변수가 들어가면 안 됨
+
+
+<pre>
+<code>
+model_data['province'] = np.where(model_data['province'] == '서울', 'SE', model_data['province'])
+model_data['province'] = np.where(model_data['province'] == '부산', 'BS', model_data['province'])
+model_data['province'] = np.where(model_data['province'] == '대구', 'DG', model_data['province'])
+model_data['province'] = np.where(model_data['province'] == '인천', 'IC', model_data['province'])
+model_data['province'] = np.where(model_data['province'] == '광주', 'GJ', model_data['province'])
+model_data['province'] = np.where(model_data['province'] == '대전', 'DJ', model_data['province'])
+model_data['province'] = np.where(model_data['province'] == '울산', 'US', model_data['province'])
+model_data['province'] = np.where(model_data['province'] == '세종', 'SJ', model_data['province'])
+model_data['province'] = np.where(model_data['province'] == '경기도', 'KK', model_data['province'])
+model_data['province'] = np.where(model_data['province'] == '강원도', 'KW', model_data['province'])
+model_data['province'] = np.where(model_data['province'] == '충청북도', 'CB', model_data['province'])
+model_data['province'] = np.where(model_data['province'] == '충청남도', 'CN', model_data['province'])
+model_data['province'] = np.where(model_data['province'] == '전라북도', 'JB', model_data['province'])
+model_data['province'] = np.where(model_data['province'] == '전라남도', 'JN', model_data['province'])
+model_data['province'] = np.where(model_data['province'] == '경상북도', 'GB', model_data['province'])
+model_data['province'] = np.where(model_data['province'] == '경상남도', 'GN', model_data['province'])
+model_data['province'] = np.where(model_data['province'] == '제주도', 'JJ', model_data['province'])
+</code>
+</pre>
+
+### 2.2 훈련 및 검증 자료
+
+* Train : 2020-01-04 ~ 2020-04-30
+* Test : 2020-05-01 ~ 2020-05-31
+
+
+<pre>
+<code>
+model_data = model_data.sort_values('date').reset_index(drop = True)
+model_data.reset_index(drop = True, inplace = True)
+
+train_index = (model_data['date'] < pd.to_datetime('2020-05-01'))
+test_index = (model_data['date'] >= pd.to_datetime('2020-05-01'))
+</code>
+</pre>
+
+**2.2.1 모델 그림 그리기 자료 구성**
+
+<pre>
+<code>
+model_data1 = model_data.copy()
+
+refer_test = model_data1[test_index][['date', 'province', 'target']].reset_index(drop = True)
+
+refer_test.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105648685-13116080-5ef0-11eb-9951-6e0f42462440.png)
+
+**2.2.2 Object 변수들에 대한 dummy화**
+
+
+<pre>
+<code>
+model_data = pd.get_dummies(model_data)
+</code>
+</pre>
+
+**2.2.3 훈련 및 검증 자료 분류**
+
+<pre>
+<code>
+train_data = model_data[train_index]
+test_data = model_data[test_index]
+</code>
+</pre>
+
+<pre>
+<code>
+train_data.head()
+</code>
+</pre>
+
+| date | t_1_region_confirmed_people | t_2_region_confirmed_people | t_3_region_confirmed_people | t_1_kor_confirmed_people | t_2_kor_confirmed_people | t_3_kor_confirmed_people | corona_section | t_1_region_bus_use_cnt | t_2_region_bus_use_cnt | ... | province_GN | province_IC | province_JB | province_JJ | province_JN | province_KK | province_KW | province_SE | province_SJ | province_US |  |
+|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-|
+| 0 | 2020-01-04 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 | 2078547.0 | 1970850.0 | ... | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
+| 1 | 2020-01-04 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 | 77354.0 | 76010.0 | ... | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2 | 2020-01-04 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 | 270887.0 | 256394.0 | ... | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 3 | 2020-01-04 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 | 142967.0 | 137620.0 | ... | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 4 | 2020-01-04 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0 | 96548.0 | 94438.0 | ... | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+
+
+<pre>
+<code>
+test_data.head()
+</code>
+</pre>
+
+| date | t_1_region_confirmed_people | t_2_region_confirmed_people | t_3_region_confirmed_people | t_1_kor_confirmed_people | t_2_kor_confirmed_people | t_3_kor_confirmed_people | corona_section | t_1_region_bus_use_cnt | t_2_region_bus_use_cnt | ... | province_GN | province_IC | province_JB | province_JJ | province_JN | province_KK | province_KW | province_SE | province_SJ | province_US |  |
+|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-|
+| 2006 | 2020-05-01 | 0.0 | 0.0 | 0.0 | 2.0 | 1.0 | 6.0 | 0 | 142268.0 | 210967.0 | ... | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2007 | 2020-05-01 | 1.0 | 0.0 | 0.0 | 2.0 | 1.0 | 6.0 | 0 | 68320.0 | 93337.0 | ... | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2008 | 2020-05-01 | 0.0 | 0.0 | 0.0 | 2.0 | 1.0 | 6.0 | 0 | 58155.0 | 81185.0 | ... | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| 2009 | 2020-05-01 | 0.0 | 0.0 | 0.0 | 2.0 | 1.0 | 6.0 | 0 | 57696.0 | 89136.0 | ... | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 2010 | 2020-05-01 | 0.0 | 0.0 | 1.0 | 2.0 | 1.0 | 6.0 | 0 | 75317.0 | 107928.0 | ... | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+**2.2.4 필요 없는 변수 제거**
+
+<pre>
+<code>
+del train_data['date']
+del test_data['date']
+</code>
+</pre>
+
+**2.2.5 모델에 필요한 자료 형식 구축**
+
+<pre>
+<code>
+X_train = train_data.drop(['target'], axis = 1)
+y_train = train_data['target']
+
+X_test = test_data.drop(['target'], axis = 1)
+y_test = test_data['target']
+
+df = pd.concat([X_train, y_train], axis = 1).reset_index(drop = True)
+</code>
+</pre>
+
+## 2.3 Random Forest
+
+**2.3.1 평가 지표**
+
+<pre>
+<code>
+def MAE(y_true, y_pred): 
+    return np.mean(np.abs((y_true - y_pred)))</code>
+</pre>
+
+**2.3.2 Model Tuning - Bayesian Optimization**
+
+2.3.2.1 Random Foreset Parameter setting
+
+
+<pre>
+<code>
+rf_param_bounds = {'n_estimators': (100, 1000), # 결정 트리의 개수
+                   'max_depth': (3, 10), # 트리의 깊이
+                   'min_samples_leaf': (3, 10), # 리프노드가 되기 위한 최소한의 샘플 데이터 수
+                   'min_samples_split': (2, 10) # 노드를 분할하기 위한 최소한의 데이터 수
+                  }
+</code>
+</pre>
+
+2.3.2.2 Bayesian Optimization 적용을 위한 함수 구현
+
+<pre>
+<code>
+def rf_hyper_param(n_estimators, max_depth, min_samples_leaf, min_samples_split, df = df, n_splits = 10):
+    
+    cv = KFold(n_splits = n_splits, shuffle = True, random_state = 123)
+    
+    mae_res = []
+    
+    for i, (idx_train, idx_test) in enumerate(cv.split(df)) :
+        df_train = df.iloc[idx_train]
+        df_test = df.iloc[idx_test]
+        
+        df_train_X = df_train.drop('target', axis=1)
+        df_train_y = df_train.target
+
+        df_test_X = df_test.drop('target', axis=1)
+        df_test_y = df_test.target
+    
+        n_estimators = int(n_estimators)
+        max_depth = int(max_depth)
+        min_samples_leaf = int(min_samples_leaf)
+        min_samples_split = int(min_samples_split)
+    
+        clf = RandomForestRegressor(n_estimators = n_estimators, max_depth = max_depth, min_samples_leaf = min_samples_leaf, min_samples_split = min_samples_split, random_state = 123)
+        clf.fit(df_train_X, df_train_y)
+
+        rf_pred_after_optim = clf.predict(df_test_X).round(0)
+        temp = MAE(df_test_y, rf_pred_after_optim)
+    
+        mae_res.append(temp)
+    
+    return -np.mean(mae_res)
+</code>
+</pre>
+
+2.3.2.3 Bayesian Optimization 적용
+
+<pre>
+<code>
+rf_optimizer = BayesianOptimization(f = rf_hyper_param, pbounds = rf_param_bounds, random_state = 123)
+rf_optimizer.maximize(init_points = 5, n_iter = 50)
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105648851-02adb580-5ef1-11eb-8c27-3d2ebc285968.png)
+![](https://user-images.githubusercontent.com/38639197/105648860-0d684a80-5ef1-11eb-8ebe-1eb5c46c0d8f.png)
+
+**2.4.3 최종 Paramter 선정 후 모델 적용**
+
+<pre>
+<code>
+gbm_bayes_params = gbm_optimizer.max['params']
+
+Bayes_GBM = GradientBoostingRegressor(learning_rate = gbm_bayes_params['learning_rate'],
+                                      n_estimators = int(gbm_bayes_params['n_estimators']), 
+                                      max_depth = int(gbm_bayes_params['max_depth']), 
+                                      min_samples_leaf = int(gbm_bayes_params['min_samples_leaf']), 
+                                      min_samples_split = int(gbm_bayes_params['min_samples_split']),
+                                      random_state = 123)
+
+Bayes_GBM.fit(X_train, y_train)
+</code>
+</pre>
+
+GradientBoostingRegressor(learning_rate=0.06210153974840912, max_depth=4,
+
+                          min_samples_leaf=4, min_samples_split=5,
+
+                          n_estimators=683, random_state=123)
+
+
+**2.4.4 Test 데이터에 대한 MAE 확인**
+
+
+<pre>
+<code>
+
+gbm_pred_after_optim = Bayes_GBM.predict(X_test).round(0)
+gbm_mae_after_optim = MAE(y_test, gbm_pred_after_optim)
+
+print("Bayesian optimization MAE : %.4f" % gbm_mae_after_optim)
+
+</code>
+</pre>
+
+Bayesian optimization MAE : 30584.2429
+
+**2.4.5 모델 저장 및 결과 값 저장**
+
+
+<pre>
+<code>
+joblib.dump(Bayes_GBM, '../model/Bayes_GBM.pkl') # Bayes_GBM = joblib.load('../model/Bayes_GBM.pkl')
+</code>
+</pre>
+
+
+['../model/Bayes_GBM.pkl']
+
+<pre>
+<code>
+refer_test['gbm_pred'] = gbm_pred_after_optim
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105648974-8cf61980-5ef1-11eb-8257-187b7215b772.png)
+
+### 2.5 XGBoost
+
+**2.5.1 평가 지표**
+
+<pre>
+<code>
+def MAE(y_true, y_pred): 
+    return np.mean(np.abs((y_true - y_pred)))
+</code>
+</pre>
+
+
+**2.5.2 Model Tuning - Bayesian Optimization**
+
+2.5.2.1 XGBoost Parameter setting
+
+<pre>
+<code>
+xgb_param_bounds = {'learning_rate' : (0.001, 0.1), # 학습률
+                    'n_estimators': (100, 1000), # 결정 트리의 개수
+                    'max_depth': (3, 8), # 트리의 깊이
+                    'subsample': (0.4, 1.0),
+                    'gamma' : (0, 3)
+                   }</code>
+</pre>
+
+
+2.5.2.2 Bayesian Optimization 적용을 위한 함수 구현
+
+<pre>
+<code>
+
+</code>
+</pre>
+
+<pre>
+<code>
+
+</code>
+</pre>
+
+<pre>
+<code>
+
+</code>
+</pre>
+
+<pre>
+<code>
+
+</code>
+</pre>
 <pre>
 <code>
 
@@ -2226,6 +2764,7 @@ dm_usestf_smy.head()
 
 </code>
 </pre>
+
 
 <pre>
 <code>
