@@ -3852,33 +3852,304 @@ corona_model_data.head()
 | 53 | 2020-01-04 | 경상남도 | 316466.0 | 299480.0 | 168955.0 | 270887.0 | 256394.0 | 136149.0 | 7112297.0 | 6744303.0 | ... | 22170.0 | 850714.0 | 702242.0 | 727850.0 | 7924.0 | 818.0 | 271.73 | 0.0 | 1 | 0 |
 | 54 | 2020-01-04 | 경상북도 | 151860.0 | 145782.0 | 80534.0 | 142967.0 | 137620.0 | 76116.0 | 7112297.0 | 6744303.0 | ... | 57315.0 | 850714.0 | 702242.0 | 727850.0 | 11698.0 | 460.0 | 836.10 | 0.0 | 1 | 0 |
 | 55 | 2020-01-04 | 광주 | 197311.0 | 188734.0 | 99719.0 | 174208.0 | 167922.0 | 87855.0 | 7112297.0 | 6744303.0 | ... | 14157.0 | 850714.0 | 702242.0 | 727850.0 | 2122.0 | 106.0 | 101.44 | 0.0 | 1 | 0 |
+
+
+**3.2.7 지역 변수 영문으로 변환**
+
 <pre>
 <code>
+corona_model_data['province'] = np.where(corona_model_data['province'] == '서울', 'SE', corona_model_data['province'])
+corona_model_data['province'] = np.where(corona_model_data['province'] == '부산', 'BS', corona_model_data['province'])
+corona_model_data['province'] = np.where(corona_model_data['province'] == '대구', 'DG', corona_model_data['province'])
+corona_model_data['province'] = np.where(corona_model_data['province'] == '인천', 'IC', corona_model_data['province'])
+corona_model_data['province'] = np.where(corona_model_data['province'] == '광주', 'GJ', corona_model_data['province'])
+corona_model_data['province'] = np.where(corona_model_data['province'] == '대전', 'DJ', corona_model_data['province'])
+corona_model_data['province'] = np.where(corona_model_data['province'] == '울산', 'US', corona_model_data['province'])
+corona_model_data['province'] = np.where(corona_model_data['province'] == '세종', 'SJ', corona_model_data['province'])
+corona_model_data['province'] = np.where(corona_model_data['province'] == '경기도', 'KK', corona_model_data['province'])
+corona_model_data['province'] = np.where(corona_model_data['province'] == '강원도', 'KW', corona_model_data['province'])
+corona_model_data['province'] = np.where(corona_model_data['province'] == '충청북도', 'CB', corona_model_data['province'])
+corona_model_data['province'] = np.where(corona_model_data['province'] == '충청남도', 'CN', corona_model_data['province'])
+corona_model_data['province'] = np.where(corona_model_data['province'] == '전라북도', 'JB', corona_model_data['province'])
+corona_model_data['province'] = np.where(corona_model_data['province'] == '전라남도', 'JN', corona_model_data['province'])
+corona_model_data['province'] = np.where(corona_model_data['province'] == '경상북도', 'GB', corona_model_data['province'])
+corona_model_data['province'] = np.where(corona_model_data['province'] == '경상남도', 'GN', corona_model_data['province'])
+corona_model_data['province'] = np.where(corona_model_data['province'] == '제주도', 'JJ', corona_model_data['province'])
+</code>
+</pre>
 
+**3.2.8 훈련 및 검증 자료 / 모델 자료 전체 전처리**
+
+* Train : 2020-01-04 ~ 2020-04-30
+* Test : 2020-05-01 ~ 2020-05-31
+
+<pre>
+<code>
+corona_model_data = corona_model_data.sort_values('date').reset_index(drop = True)
+corona_model_data.reset_index(drop = True, inplace = True)
+
+train_index = (corona_model_data['date'] < pd.to_datetime('2020-05-01'))
+test_index = (corona_model_data['date'] >= pd.to_datetime('2020-05-01'))
+</code>
+</pre>
+
+<pre>
+<code>
+corona_model_data = corona_model_data[corona_model_data['province'].isin(['SE', 'KK'])]
+</code>
+</pre>
+
+<pre>
+<code>
+corona_model_data = pd.get_dummies(corona_model_data)
+</code>
+</pre>
+
+<pre>
+<code>
+train_data = corona_model_data[train_index]
+test_data = corona_model_data[test_index]
+</code>
+</pre>
+
+<pre>
+<code>
+train_data.head()
 </code>
 </pre>
 
 
+| date | t_1_kor_use_cnt | t_2_kor_use_cnt | t_3_kor_use_cnt | t_1_region_bus_use_cnt | t_2_region_bus_use_cnt | t_3_region_bus_use_cnt | t_1_kor_bus_use_cnt | t_2_kor_bus_use_cnt | t_3_kor_bus_use_cnt | ... | t_2_kor_trn_use_cnt | t_3_kor_trn_use_cnt | t_1_region_sttn_cnt | t_1_region_blup_area | t_1_region_suprt | confirmed_people | weekday | holiday | province_KK | province_SE |  |
+|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-|
+| 15 | 2020-01-04 | 2916104.0 | 2757921.0 | 1361597.0 | 2133638.0 | 2019997.0 | 984292.0 | 7112297.0 | 6744303.0 | 3536364.0 | ... | 702242.0 | 727850.0 | 33829.0 | 1212.0 | 1940.58 | 0.0 | 1 | 0 | 1 | 0 |
+| 16 | 2020-01-04 | 4287823.0 | 4054697.0 | 2209476.0 | 2078547.0 | 1970850.0 | 1045026.0 | 7112297.0 | 6744303.0 | 3536364.0 | ... | 702242.0 | 727850.0 | 21330.0 | 362.0 | 1485.51 | 0.0 | 1 | 0 | 0 | 1 |
+| 31 | 2020-01-05 | 2216524.0 | 2916104.0 | 2757921.0 | 1595125.0 | 2133638.0 | 2019997.0 | 5444096.0 | 7112297.0 | 6744303.0 | ... | 850714.0 | 702242.0 | 32666.0 | 1212.0 | 1838.09 | 0.0 | 1 | 0 | 1 | 0 |
+| 33 | 2020-01-05 | 3303449.0 | 4287823.0 | 4054697.0 | 1589084.0 | 2078547.0 | 1970850.0 | 5444096.0 | 7112297.0 | 6744303.0 | ... | 850714.0 | 702242.0 | 21062.0 | 362.0 | 1466.56 | 0.0 | 1 | 0 | 0 | 1 |
+| 48 | 2020-01-06 | 1705380.0 | 2216524.0 | 2916104.0 | 1222442.0 | 1595125.0 | 2133638.0 | 4263735.0 | 5444096.0 | 7112297.0 | ... | 865682.0 | 850714.0 | 31632.0 | 1212.0 | 1757.26 | 0.0 | 0 | 0 | 1 | 0 |
+
+
 <pre>
 <code>
+test_data.head()
 
+</code>
+</pre>
+
+| date | t_1_kor_use_cnt | t_2_kor_use_cnt | t_3_kor_use_cnt | t_1_region_bus_use_cnt | t_2_region_bus_use_cnt | t_3_region_bus_use_cnt | t_1_kor_bus_use_cnt | t_2_kor_bus_use_cnt | t_3_kor_bus_use_cnt | ... | t_2_kor_trn_use_cnt | t_3_kor_trn_use_cnt | t_1_region_sttn_cnt | t_1_region_blup_area | t_1_region_suprt | confirmed_people | weekday | holiday | province_KK | province_SE |  |
+|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-|
+| 2013 | 2020-05-01 | 2281059.0 | 3535787.0 | 3378097.0 | 1153947.0 | 1744352.0 | 1673695.0 | 3829301.0 | 5695590.0 | 5390030.0 | ... | 561158.0 | 404062.0 | 14826.0 | 362.0 | 1035.82 | 0.0 | 0 | 0 | 0 | 1 |
+| 2020 | 2020-05-01 | 1509660.0 | 2355385.0 | 2220126.0 | 1088377.0 | 1697687.0 | 1601272.0 | 3829301.0 | 5695590.0 | 5390030.0 | ... | 561158.0 | 404062.0 | 31750.0 | 1212.0 | 1786.94 | 0.0 | 0 | 0 | 1 | 0 |
+| 2031 | 2020-05-02 | 2455468.0 | 2281059.0 | 3535787.0 | 1255985.0 | 1153947.0 | 1744352.0 | 4255165.0 | 3829301.0 | 5695590.0 | ... | 534107.0 | 561158.0 | 14858.0 | 362.0 | 1038.17 | 0.0 | 1 | 0 | 0 | 1 |
+| 2037 | 2020-05-02 | 1642004.0 | 1509660.0 | 2355385.0 | 1200241.0 | 1088377.0 | 1697687.0 | 4255165.0 | 3829301.0 | 5695590.0 | ... | 534107.0 | 561158.0 | 32445.0 | 1212.0 | 1832.33 | 2.0 | 1 | 0 | 1 | 0 |
+| 2047 | 2020-05-03 | 2333736.0 | 2455468.0 | 2281059.0 | 1184716.0 | 1255985.0 | 1153947.0 | 3987773.0 | 4255165.0 | 3829301.0 | ... | 573202.0 | 534107.0 | 14832.0 | 362.0 | 1036.20 | 0.0 | 1 | 0 | 0 | 1 |
+
+
+<pre>
+<code>
+del train_data['date']
+del test_data['date']
 </code>
 </pre>
 
 <pre>
 <code>
+X_train = train_data.drop(['confirmed_people'], axis = 1)
+y_train = train_data['confirmed_people']
 
+X_test = test_data.drop(['confirmed_people'], axis = 1)
+y_test = test_data['confirmed_people']
+
+df = pd.concat([X_train, y_train], axis = 1).reset_index(drop = True)
+</code>
+</pre>
+
+
+**3.2.9 CatBoost**
+
+* 성능이 제일 좋은 모형으로 진행
+
+
+
+<pre>
+<code>
+def MAE(y_true, y_pred): 
+    return np.mean(np.abs((y_true - y_pred)))
 </code>
 </pre>
 
 <pre>
 <code>
-
+cat_param_bounds = {'learning_rate' : (0.001, 0.1),
+                    'iterations':  (100, 1000),
+                    'depth': (2, 10),
+                    'subsample': (0.4, 1),
+                    'l2_leaf_reg': (0, 1)
+                    }
 </code>
 </pre>
 
 <pre>
 <code>
+def cat_hyper_param(learning_rate, iterations, depth, subsample, l2_leaf_reg, df = df, n_splits = 10):
+    
+    cv = KFold(n_splits = n_splits, shuffle = True, random_state = 123)
+    
+    mae_res = []
+    
+    for i, (idx_train, idx_test) in enumerate(cv.split(df)) :
+        df_train = df.iloc[idx_train]
+        df_test = df.iloc[idx_test]
+        
+        df_train_X = df_train.drop('confirmed_people', axis=1)
+        df_train_y = df_train.confirmed_people
 
+        df_test_X = df_test.drop('confirmed_people', axis=1)
+        df_test_y = df_test.confirmed_people
+    
+        iterations = int(iterations)
+        depth = int(depth)
+
+        clf = catboost.CatBoostRegressor(learning_rate = learning_rate, iterations = iterations, 
+                                         depth = depth, subsample = subsample, l2_leaf_reg = l2_leaf_reg, thread_count = 7)
+
+        clf.fit(df_train_X, df_train_y, eval_set=(df_test_X, df_test_y), use_best_model = True, verbose = False)
+
+        catreg_pred_after_optim = clf.predict(df_test_X).round(0)
+        temp = MAE(df_test_y, catreg_pred_after_optim)
+        
+        mae_res.append(temp)
+    
+    return -np.mean(mae_res)
 </code>
 </pre>
+
+<pre>
+<code>
+cat_optimizer = BayesianOptimization(f = cat_hyper_param, pbounds = cat_param_bounds, random_state = 123)
+cat_optimizer.maximize(init_points = 5, n_iter = 50)
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105650258-9766e200-5ef6-11eb-9a76-fafa16d3ac22.png)
+![](https://user-images.githubusercontent.com/38639197/105650273-a352a400-5ef6-11eb-9c29-edb0f87d1c4b.png)
+
+<pre>
+<code>
+cat_bayes_params = cat_optimizer.max['params']
+
+Bayes_CAT_corona = catboost.CatBoostRegressor(learning_rate = cat_bayes_params['learning_rate'], 
+                                              iterations = int(cat_bayes_params['iterations']), 
+                                              depth = int(cat_bayes_params['depth']), 
+                                              subsample = cat_bayes_params['subsample'], 
+                                              l2_leaf_reg = cat_bayes_params['l2_leaf_reg'], 
+                                              thread_count = 5)
+
+Bayes_CAT_corona.fit(X_train, y_train, verbose = False)
+</code>
+</pre>
+
+<catboost.core.CatBoostRegressor at 0x2a662ccaec8>
+
+
+<pre>
+<code>
+cat_pred_after_optim = Bayes_CAT_corona.predict(X_test).round(0)
+cat_mae_after_optim = MAE(y_test, cat_pred_after_optim)
+
+print("Bayesian optimization MAE : %.4f" % cat_mae_after_optim)
+</code>
+</pre>
+
+Bayesian optimization MAE : 2.4839
+
+
+<pre>
+<code>
+joblib.dump(Bayes_CAT_corona, '../model/Bayes_CAT_corona.pkl') # Bayes_CAT_corona = joblib.load('../model/Bayes_CAT_corona.pkl')
+</code>
+</pre>
+
+['../model/Bayes_CAT_corona.pkl']
+
+**3.2.10 서울 코로나에 대한 모델에서의 해석**
+
+<pre>
+<code>
+corona_model_data_test = corona_model_data[corona_model_data['date'] >= pd.to_datetime('2020-05-01')]
+</code>
+</pre>
+
+<pre>
+<code>
+shap_data = corona_model_data_test.copy()
+
+shap_data = shap_data.sort_values('date')
+
+del shap_data['date']
+del shap_data['confirmed_people']
+</code>
+</pre>
+
+<pre>
+<code>
+shap_data_SE = shap_data[shap_data['province_SE'] == 1]
+</code>
+</pre>
+
+<pre>
+<code>
+explainer_CAT = shap.TreeExplainer(Bayes_CAT_corona)
+shap_values_CAT = explainer_CAT.shap_values(shap_data_SE)
+</code>
+</pre>
+
+<pre>
+<code>
+shap.initjs()
+shap.force_plot(explainer_CAT.expected_value, shap_values_CAT, shap_data_SE)
+</code>
+</pre>
+
+**3.2.11 경기도 코로나에 대한 모델에서의 해석**
+
+<pre>
+<code>
+shap_data_GG = shap_data[shap_data['province_KK'] == 1]
+</code>
+</pre>
+
+<pre>
+<code>
+explainer_CAT = shap.TreeExplainer(Bayes_CAT_corona)
+shap_values_CAT = explainer_CAT.shap_values(shap_data_GG)
+</code>
+</pre>
+
+<pre>
+<code>
+shap.initjs()
+shap.force_plot(explainer_CAT.expected_value, shap_values_CAT, shap_data_GG)
+</code>
+</pre>
+
+## 3.3 모델에 대한 결과 해석
+
+자료의 형태는 시간에 따라 자료의 값이 계속 바뀌는 다이내믹 데이터 마트(Dynamic data mart)로 구성되어있다.
+과거의 자료로 미래를 예측하는 데이터 마트를 구성해야 트리 기반 모형을 적용하였을 때에도 시계열적인 결과를 볼 수 있다.
+
+먼저, 2.8 결과 정리에서 검증 자료의 실제 결과를 시각화 하였으며, 시간에 따라 교통량의 추세를 잘 따라감을 확인할 수 있다.
+2.8.1 평가 지표 확인을 통해 검증 자료를 제일 잘 예측한 모형은 CatBoost이며, 자세한 설명은 링크 부분을 보면 많은 도움이 될 것이다.
+교통량을 예측하는 모델링을 통해 현재 만들어 놓은 모형이 잘 설명함을 시각적으로 확인할 수 있다.
+
+시각적으로 표현한 지역에 따른 교통량 예측 결과에 대해 각 설명변수들이 어떻게 반응하는지를 확인을 해보았으며, 코로나와 교통량의 관계를 살펴보았다.
+복잡한 Black-Box 모형을 해석하기 위해 Shap 방법론을 이용하였으며, 자세한 설명은 링크 부분을 보면 많은 도움이 될 것이다. Shapley value를 통해 모델 해석을 하였을 때, 코로나가 상승하는 구간 그리고 주말에는 교통량은 감소하였고 코로나 발생과 주말은 교통량에 영향을 유의미하게 줌을 확인하였다.
+다음으로 코로나 예측을 위해 교통량 자료를 활용해보았으며, Shapley value를 통해 코로나 발생에 휴일이 유의미한 결과를 주어 처음 제시한 결과에 뒷받침할 수 있는 근거가 됨을 확인하였다.
+
+
+참고 자료
+
+* [catboost 설명 링크](https://dailyheumsi.tistory.com/136)
+* [shapley value 설명 링크](https://datanetworkanalysis.github.io/2019/12/23/shap1)
+
+
+본 저작물의 저작권은 Apache License v2.0을 따릅니다.
