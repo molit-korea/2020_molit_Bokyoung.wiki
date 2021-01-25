@@ -3763,39 +3763,95 @@ corona_model_data.isnull().sum()
 
 
 date                       0
+
 province                   0
+
 t_1_kor_use_cnt            0
+
 t_2_kor_use_cnt            0
+
 t_3_kor_use_cnt            0
+
 t_1_region_bus_use_cnt     0
+
 t_2_region_bus_use_cnt     0
+
 t_3_region_bus_use_cnt     0
+
 t_1_kor_bus_use_cnt        0
+
 t_2_kor_bus_use_cnt        0
+
 t_3_kor_bus_use_cnt        0
+
 t_1_region_sbwy_use_cnt    0
+
 t_2_region_sbwy_use_cnt    0
+
 t_3_region_sbwy_use_cnt    0
+
 t_1_kor_sbwy_use_cnt       0
+
 t_2_kor_sbwy_use_cnt       0
+
 t_3_kor_sbwy_use_cnt       0
+
 t_1_region_trn_use_cnt     0
+
 t_2_region_trn_use_cnt     0
+
 t_3_region_trn_use_cnt     0
+
 t_1_kor_trn_use_cnt        0
+
 t_2_kor_trn_use_cnt        0
+
 t_3_kor_trn_use_cnt        0
+
 t_1_region_sttn_cnt        0
+
 t_1_region_blup_area       0
+
 t_1_region_suprt           0
+
 confirmed_people           0
+
 dtype: int64
+
+
+**3.2.6 주말 공휴일 변수**
+
 <pre>
 <code>
+# 주말 변수
+def weekday_find(x) :
+    x = x.weekday()
+    return x
 
+corona_model_data['weekday'] = corona_model_data['date'].apply(weekday_find)
+corona_model_data['weekday'] = np.where(corona_model_data['weekday'].isin([5, 6]), 1, 0)
+
+# 공휴일 변수
+holiday_index1 = (corona_model_data['date'] >= pd.to_datetime('2020-01-24')) <= pd.to_datetime('2020-01-27'))
+holiday_index2 = corona_model_data['date'] == pd.to_datetime('2020-03-01')
+holiday_index3 = corona_model_data['date'] == pd.to_datetime('2020-04-15')
+holiday_index4 = corona_model_data['date'] == pd.to_datetime('2020-04-30')
+holiday_index5 = corona_model_data['date'] == pd.to_datetime('2020-05-05')
+
+holiday_index = holiday_index1 | holiday_index2 | holiday_index3 | holiday_index4 | holiday_index5
+corona_model_data['holiday'] = np.where(holiday_index, 1, 0)
+
+corona_model_data.head()
 </code>
 </pre>
 
+| date | province | t_1_kor_use_cnt | t_2_kor_use_cnt | t_3_kor_use_cnt | t_1_region_bus_use_cnt | t_2_region_bus_use_cnt | t_3_region_bus_use_cnt | t_1_kor_bus_use_cnt | t_2_kor_bus_use_cnt | ... | t_3_region_trn_use_cnt | t_1_kor_trn_use_cnt | t_2_kor_trn_use_cnt | t_3_kor_trn_use_cnt | t_1_region_sttn_cnt | t_1_region_blup_area | t_1_region_suprt | confirmed_people | weekday | holiday |  |
+|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-:|-|
+| 51 | 2020-01-04 | 강원도 | 88267.0 | 84760.0 | 46152.0 | 84490.0 | 81675.0 | 43348.0 | 7112297.0 | 6744303.0 | ... | 45265.0 | 850714.0 | 702242.0 | 727850.0 | 5281.0 | 196.0 | 605.54 | 0.0 | 1 | 0 |
+| 52 | 2020-01-04 | 경기도 | 2916104.0 | 2757921.0 | 1361597.0 | 2133638.0 | 2019997.0 | 984292.0 | 7112297.0 | 6744303.0 | ... | 83078.0 | 850714.0 | 702242.0 | 727850.0 | 33829.0 | 1212.0 | 1940.58 | 0.0 | 1 | 0 |
+| 53 | 2020-01-04 | 경상남도 | 316466.0 | 299480.0 | 168955.0 | 270887.0 | 256394.0 | 136149.0 | 7112297.0 | 6744303.0 | ... | 22170.0 | 850714.0 | 702242.0 | 727850.0 | 7924.0 | 818.0 | 271.73 | 0.0 | 1 | 0 |
+| 54 | 2020-01-04 | 경상북도 | 151860.0 | 145782.0 | 80534.0 | 142967.0 | 137620.0 | 76116.0 | 7112297.0 | 6744303.0 | ... | 57315.0 | 850714.0 | 702242.0 | 727850.0 | 11698.0 | 460.0 | 836.10 | 0.0 | 1 | 0 |
+| 55 | 2020-01-04 | 광주 | 197311.0 | 188734.0 | 99719.0 | 174208.0 | 167922.0 | 87855.0 | 7112297.0 | 6744303.0 | ... | 14157.0 | 850714.0 | 702242.0 | 727850.0 | 2122.0 | 106.0 | 101.44 | 0.0 | 1 | 0 |
 <pre>
 <code>
 
