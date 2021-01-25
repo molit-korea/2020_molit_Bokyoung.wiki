@@ -2963,61 +2963,146 @@ joblib.dump(Bayes_LGB, '../model/Bayes_LGB.pkl') # Bayes_LGB = joblib.load('../m
 </code>
 </pre>
 
-joblib.dump(Bayes_LGB, '../model/Bayes_LGB.pkl') # Bayes_LGB = joblib.load('../model/Bayes_LGB.pkl')
+['../model/Bayes_LGB.pkl']
+
 <pre>
 <code>
-
+refer_test['lgb_pred'] = lgb_pred_after_optim
 </code>
 </pre>
 
 <pre>
 <code>
-
+refer_test.head()
 </code>
 </pre>
+
+![](https://user-images.githubusercontent.com/38639197/105649404-75b82b80-5ef3-11eb-9491-4eaf80ded8f0.png)
+
+### 2.7 CatBoost
+
+**2.7.1 평가 지표**
 
 <pre>
 <code>
-
+def MAE(y_true, y_pred): 
+    return np.mean(np.abs((y_true - y_pred)))
 </code>
 </pre>
 
+**2.7.2 Model Tuning - Bayesian Optimization**
+
+2.7.2.1 CatBoost Parameter setting
 
 <pre>
 <code>
-
+cat_param_bounds = {'learning_rate' : (0.001, 0.1),
+                    'iterations':  (100, 1000),
+                    'depth': (2, 10),
+                    'subsample': (0.4, 1),
+                    'l2_leaf_reg': (0, 1)
+                    }
 </code>
 </pre>
 
-<pre>
-<code>
-
-</code>
-</pre>
-
-<pre>
-<code>
-
-</code>
-</pre>
-
-<pre>
-<code>
-
-</code>
-</pre>
-<pre>
-<code>
-
-</code>
-</pre>
+2.7.2.2 Bayesian Optimization 적용을 위한 함수 구현
 
 
 <pre>
 <code>
+def cat_hyper_param(learning_rate, iterations, depth, subsample, l2_leaf_reg, df = df, n_splits = 10):
+    
+    cv = KFold(n_splits = n_splits, shuffle = True, random_state = 123)
+    
+    mae_res = []
+    
+    for i, (idx_train, idx_test) in enumerate(cv.split(df)) :
+        df_train = df.iloc[idx_train]
+        df_test = df.iloc[idx_test]
+        
+        df_train_X = df_train.drop('target', axis=1)
+        df_train_y = df_train.target
+
+        df_test_X = df_test.drop('target', axis=1)
+        df_test_y = df_test.target
+    
+        iterations = int(iterations)
+        depth = int(depth)
+
+        clf = catboost.CatBoostRegressor(learning_rate = learning_rate, iterations = iterations, 
+                                         depth = depth, subsample = subsample, l2_leaf_reg = l2_leaf_reg, thread_count = 7)
+
+        clf.fit(df_train_X, df_train_y, eval_set=(df_test_X, df_test_y), use_best_model = True, verbose = False)
+
+        catreg_pred_after_optim = clf.predict(df_test_X).round(0)
+        temp = MAE(df_test_y, catreg_pred_after_optim)
+        
+        mae_res.append(temp)
+    
+    return -np.mean(mae_res)
+</code>
+</pre>
+
+2.7.2.3 Bayesian Optimization 적용
+
+<pre>
+<code>
+
+cat_optimizer = BayesianOptimization(f = cat_hyper_param, pbounds = cat_param_bounds, random_state = 123)
+cat_optimizer.maximize(init_points = 5, n_iter = 50)
 
 </code>
 </pre>
+
+![](https://user-images.githubusercontent.com/38639197/105649483-d34c7800-5ef3-11eb-8191-c5e79992e0f8.png)
+![](https://user-images.githubusercontent.com/38639197/105649496-dc3d4980-5ef3-11eb-95aa-c70465ade466.png)
+
+**2.7.3 최종 Paramter 선정 후 모델 적용**
+
+
+<pre>
+<code>
+cat_bayes_params = cat_optimizer.max['params']
+
+Bayes_CAT = catboost.CatBoostRegressor(learning_rate = cat_bayes_params['learning_rate'], 
+                                          iterations = int(cat_bayes_params['iterations']), 
+                                          depth = int(cat_bayes_params['depth']), 
+                                          subsample = cat_bayes_params['subsample'], 
+                                          l2_leaf_reg = cat_bayes_params['l2_leaf_reg'], 
+                                          thread_count = 5)
+
+Bayes_CAT.fit(X_train, y_train, verbose = False)
+</code>
+</pre>
+
+<catboost.core.CatBoostRegressor at 0x1e959944e08>
+
+
+**2.7.4 Test 데이터에 대한 MAE 확인**
+
+
+<pre>
+<code>
+cat_pred_after_optim = Bayes_CAT.predict(X_test).round(0)
+cat_mae_after_optim = MAE(y_test, cat_pred_after_optim)
+
+print("Bayesian optimization MAE : %.4f" % cat_mae_after_optim)
+</code>
+</pre>
+
+Bayesian optimization MAE : 25123.2334
+
+
+**2.7.5 모델 저장 및 결과 값 저장**
+
+
+<pre>
+<code>
+joblib.dump(Bayes_CAT, '../model/Bayes_CAT.pkl') # Bayes_CAT = joblib.load('../model/Bayes_CAT.pkl')
+</code>
+</pre>
+
+['../model/Bayes_CAT.pkl']
 
 <pre>
 <code>
