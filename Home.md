@@ -2713,27 +2713,100 @@ xgb_param_bounds = {'learning_rate' : (0.001, 0.1), # 학습률
 
 <pre>
 <code>
+def xgb_hyper_param(learning_rate, n_estimators, max_depth, subsample, gamma, df = df, n_splits = 10):
+    
+    cv = KFold(n_splits = n_splits, shuffle = True, random_state = 123)
+    
+    mae_res = []
+    
+    for i, (idx_train, idx_test) in enumerate(cv.split(df)) :
+        df_train = df.iloc[idx_train]
+        df_test = df.iloc[idx_test]
+        
+        df_train_X = df_train.drop('target', axis=1)
+        df_train_y = df_train.target
 
+        df_test_X = df_test.drop('target', axis=1)
+        df_test_y = df_test.target
+    
+        n_estimators = int(n_estimators)
+        max_depth = int(max_depth)
+
+        clf = xgb.XGBRegressor(learning_rate = learning_rate, n_estimators = n_estimators, max_depth = max_depth, subsample = subsample, gamma = gamma, n_jobs = 8, random_state = 123)
+
+        clf.fit(df_train_X, df_train_y)
+
+        xgb_pred_after_optim = clf.predict(df_test_X).round(0)
+        temp = MAE(df_test_y, xgb_pred_after_optim)
+    
+        mae_res.append(temp)
+    
+    return -np.mean(mae_res)
 </code>
 </pre>
+
+2.5.2.3 Bayesian Optimization 적용
 
 <pre>
 <code>
-
+xgb_optimizer = BayesianOptimization(f = xgb_hyper_param, pbounds = xgb_param_bounds, random_state = 123)
+xgb_optimizer.maximize(init_points = 5, n_iter = 50)
 </code>
 </pre>
+
+![](https://user-images.githubusercontent.com/38639197/105649056-f6762800-5ef1-11eb-86a8-b00077a9ed33.png)
+![](https://user-images.githubusercontent.com/38639197/105649073-0130bd00-5ef2-11eb-9540-728329c901d8.png)
+
+
+**2.5.3 최종 Paramter 선정 후 모델 적용**
 
 <pre>
 <code>
+xgb_bayes_params = xgb_optimizer.max['params']
 
+Bayes_XGB = xgb.XGBRegressor(learning_rate = xgb_bayes_params['learning_rate'], 
+                             n_estimators = int(xgb_bayes_params['n_estimators']), 
+                             max_depth = int(xgb_bayes_params['max_depth']), 
+                             subsample = xgb_bayes_params['subsample'], 
+                             gamma = xgb_bayes_params['gamma'], 
+                             n_jobs = 8,
+                             random_state = 123)
+
+Bayes_XGB.fit(X_train, y_train)
 </code>
 </pre>
+
+XGBRegressor(base_score=0.5, booster=None, colsample_bylevel=1,
+
+             colsample_bynode=1, colsample_bytree=1, gamma=1.0379797303919394,
+
+             gpu_id=-1, importance_type='gain', interaction_constraints=None,
+
+             learning_rate=0.09497593592836273, max_delta_step=0, max_depth=4,
+
+             min_child_weight=1, missing=nan, monotone_constraints=None,
+
+             n_estimators=537, n_jobs=8, num_parallel_tree=1, random_state=123,
+
+             reg_alpha=0, reg_lambda=1, scale_pos_weight=1,
+
+             subsample=0.6830894680354148, tree_method=None,
+
+             validate_parameters=False, verbosity=None)
+
+
+**2.5.4 Test 데이터에 대한 MAE 확인**
 
 <pre>
 <code>
+xgb_pred_after_optim = Bayes_XGB.predict(X_test).round(0)
+xgb_mae_after_optim = MAE(y_test, xgb_pred_after_optim)
 
+print("Bayesian optimization MAE : %.4f" % xgb_mae_after_optim)
 </code>
 </pre>
+
+Bayesian optimization MAE : 28204.4004
 <pre>
 <code>
 
