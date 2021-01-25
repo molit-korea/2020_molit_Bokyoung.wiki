@@ -3106,144 +3106,690 @@ joblib.dump(Bayes_CAT, '../model/Bayes_CAT.pkl') # Bayes_CAT = joblib.load('../m
 
 <pre>
 <code>
-
-</code>
-</pre>
-
-<pre>
-<code>
-
-</code>
-</pre>
-
-<pre>
-<code>
-
+refer_test['cat_pred'] = cat_pred_after_optim
 </code>
 </pre>
 
 
 <pre>
 <code>
+refer_test.head()
+</code>
+</pre>
 
+
+![](https://user-images.githubusercontent.com/38639197/105649603-30482e00-5ef4-11eb-96b2-bdcb07f0e3eb.png)
+
+
+### 2.8 결과 정리
+
+**2.8.1 평가 지표 확인**
+
+
+<pre>
+<code>
+print("Random Forest Bayesian optimization MAE : %.4f" % rf_mae_after_optim)
+
+print("")
+
+print("Gradient Boosting Machine Bayesian optimization MAE : %.4f" % gbm_mae_after_optim)
+
+print("")
+
+print("XGBoost Bayesian optimization MAE : %.4f" % xgb_mae_after_optim)
+
+print("")
+
+print("LightGBM Bayesian optimization MAE : %.4f" % lgb_mae_after_optim)
+
+print("")
+
+print("Catboost Bayesian optimization MAE : %.4f" % cat_mae_after_optim)
+</code>
+</pre>
+
+Random Forest Bayesian optimization MAE : 35196.8027
+
+Gradient Boosting Machine Bayesian optimization MAE : 30584.2429
+
+XGBoost Bayesian optimization MAE : 28204.4004
+
+LightGBM Bayesian optimization MAE : 30069.9355
+
+Catboost Bayesian optimization MAE : 25123.2334
+
+
+
+2.8.1.1 예측 결과 자료 저장 및 불러오기
+
+<pre>
+<code>
+# refer_test.to_csv("../data/refer_test.csv", index = False)
+refer_test = pd.read_csv("../data/refer_test.csv")
+refer_test.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105649659-6dacbb80-5ef4-11eb-84f2-73e432d5074f.png)
+
+
+**2.8.2 Test 자료 그림 결과 확인**
+
+* 행정 구역 현황 순서에 따라 결과물 작성
+
+<pre>
+<code>
+import cufflinks as cf
+from plotly.offline import download_plotlyjs, init_notebook_mode, plot, iplot
+import plotly.graph_objects as go
+
+cf.go_offline(connected = True)
 </code>
 </pre>
 
 <pre>
 <code>
-
+def gather( df, key, value, cols ) :
+    id_vars = [ col for col in df.columns if col not in cols ]
+    id_values = cols
+    var_name = key
+    value_name = value
+    return pd.melt( df, id_vars, id_values, var_name, value_name )
 </code>
 </pre>
 
 <pre>
 <code>
-
+refer_test.columns = ['date', 'province', 'target', 'RF', 'GBM', 'XGBoost', 'LightGBM', 'CatBoost']
 </code>
 </pre>
 
 <pre>
 <code>
+province = ['SE', 'BS', 'DG', 'IC', 'GJ', 'DJ', 'US', 'SJ', 'KK', 'KW', 'CB', 'CN', 'JB', 'JN', 'GB', 'GN', 'JJ']
+data = []
 
+for idx, value in enumerate(province) :
+    data1 = [
+        go.Scatter(x = list(refer_test[refer_test['province'] == value].drop('province', axis = 1)['date']), 
+                   y = list(refer_test[refer_test['province'] == value].drop('province', axis = 1)['target']), name="target"),
+
+        go.Scatter(x = list(refer_test[refer_test['province'] == value].drop('province', axis = 1)['date']), 
+                   y = list(refer_test[refer_test['province'] == value].drop('province', axis = 1)['RF']), name="RF"),
+
+        go.Scatter(x = list(refer_test[refer_test['province'] == value].drop('province', axis = 1)['date']), 
+                   y = list(refer_test[refer_test['province'] == value].drop('province', axis = 1)['GBM']), name="GBM"),
+
+        go.Scatter(x = list(refer_test[refer_test['province'] == value].drop('province', axis = 1)['date']), 
+                   y = list(refer_test[refer_test['province'] == value].drop('province', axis = 1)['XGBoost']), name="XGBoost"),
+
+        go.Scatter(x = list(refer_test[refer_test['province'] == value].drop('province', axis = 1)['date']), 
+                   y = list(refer_test[refer_test['province'] == value].drop('province', axis = 1)['LightGBM']), name="LightGBM"),
+
+        go.Scatter(x = list(refer_test[refer_test['province'] == value].drop('province', axis = 1)['date']), 
+                   y = list(refer_test[refer_test['province'] == value].drop('province', axis = 1)['CatBoost']), name="CatBoost")]
+    data = data + data1
 </code>
 </pre>
 
 <pre>
 <code>
-
+updatemenus = list([
+    dict(buttons=list([
+             dict(label = 'Seoul',
+                  method = 'update',
+                  args = [{'visible': [True, True, True, True, True, True,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False
+                                      ]},
+                          {'title': 'Seoul - Traffic in May'}]),
+             dict(label = 'Busan',
+                  method = 'update',
+                  args = [{'visible': [False, False, False, False, False, False,
+                                       True, True, True, True, True, True,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False
+                                      ]},
+                          {'title': 'Busan - Traffic in May'}]),
+             dict(label = 'Daegu',
+                  method = 'update',
+                  args = [{'visible': [False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       True, True, True, True, True, True,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False
+                                     ]},
+                          {'title': 'Daegu - Traffic in May'}]),
+             dict(label = 'Incheon',
+                  method = 'update',
+                  args = [{'visible': [False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       True, True, True, True, True, True,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False
+                                     ]},
+                          {'title': 'Incheon - Traffic in May'}]),
+             dict(label = 'Gwangju',
+                  method = 'update',
+                  args = [{'visible': [False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       True, True, True, True, True, True,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False
+                                     ]},
+                          {'title': 'Gwangju - Traffic in May'}]),
+             dict(label = 'Deajeon',
+                  method = 'update',
+                  args = [{'visible': [False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       True, True, True, True, True, True,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False
+                                     ]},
+                          {'title': 'Deajeon - Traffic in May'}]),
+             dict(label = 'Ulsan',
+                  method = 'update',
+                  args = [{'visible': [False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       True, True, True, True, True, True,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False
+                                     ]},
+                          {'title': 'Ulsan - Traffic in May'}]),
+             dict(label = 'Sejong',
+                  method = 'update',
+                  args = [{'visible': [False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       True, True, True, True, True, True,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False
+                                     ]},
+                          {'title': 'Sejong - Traffic in May'}]),
+             dict(label = 'Gyeongi',
+                  method = 'update',
+                  args = [{'visible': [False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       True, True, True, True, True, True,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False
+                                     ]},
+                          {'title': 'Gyeongi - Traffic in May'}]),
+             dict(label = 'Gangwon',
+                  method = 'update',
+                  args = [{'visible': [False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       True, True, True, True, True, True,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False
+                                     ]},
+                          {'title': 'Gangwon - Traffic in May'}]),
+             dict(label = 'Chungbuk',
+                  method = 'update',
+                  args = [{'visible': [False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       True, True, True, True, True, True,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False
+                                     ]},
+                          {'title': 'Chungbuk - Traffic in May'}]),
+             dict(label = 'Chungnam',
+                  method = 'update',
+                  args = [{'visible': [False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       True, True, True, True, True, True,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False
+                                     ]},
+                          {'title': 'Chungnam - Traffic in May'}]),
+             dict(label = 'Jeonbuk',
+                  method = 'update',
+                  args = [{'visible': [False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       True, True, True, True, True, True,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False
+                                     ]},
+                          {'title': 'Jeonbuk - Traffic in May'}]),
+             dict(label = 'Jeonnam',
+                  method = 'update',
+                  args = [{'visible': [False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       True, True, True, True, True, True,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False
+                                     ]},
+                          {'title': 'Jeonnam - Traffic in May'}]),
+             dict(label = 'Gyeongbuk',
+                  method = 'update',
+                  args = [{'visible': [False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       True, True, True, True, True, True,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False
+                                     ]},
+                          {'title': 'Gyeongbuk - Traffic in May'}]),
+             dict(label = 'Gyeongnam',
+                  method = 'update',
+                  args = [{'visible': [False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       True, True, True, True, True, True,
+                                       False, False, False, False, False, False
+                                     ]},
+                          {'title': 'Gyeongnam - Traffic in May'}]),
+             dict(label = 'Jeju',
+                  method = 'update',
+                  args = [{'visible': [False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       False, False, False, False, False, False,
+                                       True, True, True, True, True, True
+                                     ]},
+                          {'title': 'Jeju - Traffic in May'}])
+        ]),
+    )
+])
 </code>
 </pre>
 
 <pre>
 <code>
+layout = dict(title='Click the button - left', showlegend=True, updatemenus=updatemenus)
 
+fig = go.Figure(data=data, layout=layout)
+
+## offline notebook 용으로 iplot
+iplot(fig, filename='base-bar')
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105649707-a351a480-5ef4-11eb-8dba-13448975cd98.png)
+
+## 3. 모델 해석
+
+* 교통량이 많은 지역에 대해 모델 해석 적용
+* 서울 / 경기도
+* 평가지표(MAE) 기준 가장 좋은 모델에 대해서 확인
+
+
+<pre>
+<code>
+model_data_test = model_data[model_data['date'] >= pd.to_datetime('2020-05-01')]
 </code>
 </pre>
 
 <pre>
 <code>
+shap_data = model_data_test.copy()
 
+shap_data = shap_data.sort_values('date')
+
+del shap_data['date']
+del shap_data['target']
+</code>
+</pre>
+
+### 3.1 서울/경기도 교통량에 대한 모델에서의 해석
+
+**3.1.2 서울**
+
+<pre>
+<code>
+shap_data_SE = shap_data[shap_data['province_SE'] == 1]
 </code>
 </pre>
 
 <pre>
 <code>
-
-</code>
-</pre>
-<pre>
-<code>
-
-</code>
-</pre>
-
-
-<pre>
-<code>
-
+explainer_CAT = shap.TreeExplainer(Bayes_CAT)
+shap_values_CAT = explainer_CAT.shap_values(shap_data_SE)
 </code>
 </pre>
 
 <pre>
 <code>
-
-</code>
-</pre>
-
-<pre>
-<code>
-
-</code>
-</pre>
-
-<pre>
-<code>
-
+shap.initjs()
+shap.force_plot(explainer_CAT.expected_value, shap_values_CAT, shap_data_SE)
 </code>
 </pre>
 
 
-<pre>
-<code>
-
-</code>
-</pre>
+**3.1.2 경기도**
 
 <pre>
 <code>
-
-</code>
-</pre>
-
-<pre>
-<code>
-
-</code>
-</pre>
-
-<pre>
-<code>
-
-</code>
-</pre>
-<pre>
-<code>
-
+shap_data_GG = shap_data[shap_data['province_KK'] == 1]
 </code>
 </pre>
 
 
 <pre>
 <code>
-
+explainer_CAT = shap.TreeExplainer(Bayes_CAT)
+shap_values_CAT = explainer_CAT.shap_values(shap_data_GG)
 </code>
 </pre>
 
 <pre>
 <code>
-
+shap.initjs()
+shap.force_plot(explainer_CAT.expected_value, shap_values_CAT, shap_data_GG)
 </code>
 </pre>
 
+
+### 3.2 코로나 예측 모델
+
+**3.2.1 과거 1일 지역 교통량**
+
+<pre>
+<code>
+t_1_dm_usestf_smy = dm_usestf_smy.copy()
+
+t_1_dm_usestf_smy['date'] = t_1_dm_usestf_smy['date'] + pd.to_timedelta(1, 'day')
+t_1_dm_usestf_smy.rename(columns = {'target' : 't_1_kor_use_cnt'}, inplace = True)
+
+t_1_dm_usestf_smy.head()</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105649822-f9bee300-5ef4-11eb-9ddf-a17352ab1a18.png)
+
+**3.2.2 과거 2일 지역 교통량**
+
+<pre>
+<code>
+t_2_dm_usestf_smy = dm_usestf_smy.copy()
+
+t_2_dm_usestf_smy['date'] = t_2_dm_usestf_smy['date'] + pd.to_timedelta(2, 'day')
+t_2_dm_usestf_smy.rename(columns = {'target' : 't_2_kor_use_cnt'}, inplace = True)
+
+t_2_dm_usestf_smy.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105649866-2246dd00-5ef5-11eb-9431-0852f8199715.png)
+
+**3.2.3 과거 3일 지역 교통량**
+
+<pre>
+<code>
+t_3_dm_usestf_smy = dm_usestf_smy.copy()
+
+t_3_dm_usestf_smy['date'] = t_3_dm_usestf_smy['date'] + pd.to_timedelta(3, 'day')
+t_3_dm_usestf_smy.rename(columns = {'target' : 't_3_kor_use_cnt'}, inplace = True)
+
+t_3_dm_usestf_smy.head()
+</code>
+</pre>
+
+![](https://user-images.githubusercontent.com/38639197/105649927-5fab6a80-5ef5-11eb-8f16-d31d961403cc.png)
+
+**3.2.4 자료 합치기**
+
+<pre>
+<code>
+kor_use_cnt_data = dm_usestf_smy.drop('target', axis = 1).merge(t_1_dm_usestf_smy, how = 'left', on = ['date', 'province'])
+kor_use_cnt_data = kor_use_cnt_data.merge(t_2_dm_usestf_smy, how = 'left', on = ['date', 'province'])
+kor_use_cnt_data = kor_use_cnt_data.merge(t_3_dm_usestf_smy, how = 'left', on = ['date', 'province'])
+</code>
+</pre>
+
+**3.2.5 코로나 모델 자료 구축**
+
+<pre>
+<code>
+corona_model_data = kor_use_cnt_data.merge(public_transport_data, how = 'left', on = ['date', 'province'])
+
+corona_model_data  = corona_model_data.merge(trn_data, how = 'left', on = ['date', 'province'])
+
+corona_model_data  = corona_model_data.merge(dm_sttn_suprt_t, how = 'left', on = ['date', 'province'])
+
+corona_model_data  = corona_model_data.merge(corona, how = 'left', on = ['date', 'province'])
+
+corona_model_data = corona_model_data[corona_model_data['date'] >= pd.to_datetime('2020-01-04')]
+
+corona_model_data = corona_model_data.fillna(0)
+
+corona_model_data.isnull().sum()
+</code>
+</pre>
+
+
+date                       0
+province                   0
+t_1_kor_use_cnt            0
+t_2_kor_use_cnt            0
+t_3_kor_use_cnt            0
+t_1_region_bus_use_cnt     0
+t_2_region_bus_use_cnt     0
+t_3_region_bus_use_cnt     0
+t_1_kor_bus_use_cnt        0
+t_2_kor_bus_use_cnt        0
+t_3_kor_bus_use_cnt        0
+t_1_region_sbwy_use_cnt    0
+t_2_region_sbwy_use_cnt    0
+t_3_region_sbwy_use_cnt    0
+t_1_kor_sbwy_use_cnt       0
+t_2_kor_sbwy_use_cnt       0
+t_3_kor_sbwy_use_cnt       0
+t_1_region_trn_use_cnt     0
+t_2_region_trn_use_cnt     0
+t_3_region_trn_use_cnt     0
+t_1_kor_trn_use_cnt        0
+t_2_kor_trn_use_cnt        0
+t_3_kor_trn_use_cnt        0
+t_1_region_sttn_cnt        0
+t_1_region_blup_area       0
+t_1_region_suprt           0
+confirmed_people           0
+dtype: int64
 <pre>
 <code>
 
